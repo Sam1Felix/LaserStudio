@@ -1,7 +1,7 @@
 {
   "name": "laserstudio",
   "productName": "LaserStudio",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Simple, safe desktop app to drive GRBL diode lasers (tested on Sculpfun SF-A9): material presets, flatbed/rotary profiles, image engraving, test grids.",
   "main": "main.js",
   "license": "MIT",

@@ -175,6 +175,50 @@
         "en": "Test: 1500/1000/600/300 mm/min @ 100% all drop the part. 1500 is cleanest and fastest; 300 chars. Keep a spray bottle at hand.",
         "de": "Test: 1500/1000/600/300 mm/min @ 100 % trennen alle durch. 1500 am saubersten und schnellsten; 300 verkohlt. Sprühflasche bereithalten."
       }
+    },
+    {
+      "id": "acrylic-orange-engrave",
+      "name": {
+        "it": "Acrilico colorato trasparente — incisione",
+        "en": "Coloured transparent acrylic — engrave",
+        "de": "Farbiges transparentes Acryl — Gravur"
+      },
+      "icon": "acrylic",
+      "op": "engrave",
+      "profile": "flatbed",
+      "module": "20 W",
+      "speed": 1500,
+      "power": 20,
+      "passes": 1,
+      "lpmm": 10,
+      "status": "ok",
+      "notes": {
+        "it": "Provato su acrilico arancione 3 mm: bianco satinato uniforme. Sopra 40% fa bolle e bordi rialzati. Il laser blu NON incide l'acrilico trasparente incolore. Togliere la pellicola, ventilare.",
+        "en": "Tested on 3 mm orange acrylic: even frosted white. Above 40% it bubbles. A blue diode laser does NOT mark clear colourless acrylic. Remove the film, ventilate.",
+        "de": "Getestet auf 3 mm orangem Acryl: gleichmäßig mattweiß. Über 40 % Blasen. Blauer Diodenlaser graviert KEIN farbloses Acryl. Folie entfernen, lüften."
+      }
+    },
+    {
+      "id": "acrylic-orange-cut-3mm",
+      "name": {
+        "it": "Acrilico colorato 3 mm — taglio",
+        "en": "Coloured acrylic 3 mm — cut",
+        "de": "Farbiges Acryl 3 mm — Schnitt"
+      },
+      "icon": "acrylic",
+      "op": "cut",
+      "profile": "flatbed",
+      "module": "20 W",
+      "speed": 400,
+      "power": 100,
+      "passes": 3,
+      "lpmm": 10,
+      "status": "ok",
+      "notes": {
+        "it": "Provato su acrilico arancione 3 mm: 400×3, 300×3, 200×2, 150×2 staccano tutti; 400×3 è il più veloce con bordi lucidi. Piano metallico sotto, spruzzino vicino.",
+        "en": "Tested on 3 mm orange acrylic: 400×3, 300×3, 200×2, 150×2 all cut through; 400×3 is fastest with glossy edges. Metal bed underneath, keep a spray bottle at hand.",
+        "de": "Getestet auf 3 mm orangem Acryl: 400×3, 300×3, 200×2, 150×2 trennen alle; 400×3 am schnellsten mit glänzenden Kanten. Metallunterlage, Sprühflasche bereithalten."
+      }
     }
   ],
   "profiles": [

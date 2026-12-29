@@ -255,6 +255,17 @@ ipcMain.handle('file:openGcode', async () => {
   if (r.canceled) return null;
   return { name: path.basename(r.filePaths[0]), text: fs.readFileSync(r.filePaths[0], 'utf8') };
 });
+ipcMain.handle('file:saveText', async (_e, { name, text, filters }) => {
+  const r = await dialog.showSaveDialog(win, { defaultPath: name, filters });
+  if (r.canceled) return null;
+  fs.writeFileSync(r.filePath, text);
+  return r.filePath;
+});
+ipcMain.handle('file:openText', async (_e, { filters } = {}) => {
+  const r = await dialog.showOpenDialog(win, { filters });
+  if (r.canceled) return null;
+  return { name: path.basename(r.filePaths[0]), text: fs.readFileSync(r.filePaths[0], 'utf8') };
+});
 ipcMain.handle('photo:import', (_e, src) => {
   fs.mkdirSync(photoDir(), { recursive: true });
   const dest = path.join(photoDir(), `${Date.now()}${path.extname(src).toLowerCase()}`);

@@ -9,6 +9,7 @@ Created by <b>Lowegate Studio</b><br/>
 </p>
 
 <p align="center">
+<img src="docs/screenshots/design.png" width="98%" alt="Design editor" />
 <img src="docs/screenshots/materials.png" width="49%" alt="Materials library" />
 <img src="docs/screenshots/job.png" width="49%" alt="Job" />
 <img src="docs/screenshots/tests.png" width="49%" alt="Test grids" />
@@ -27,6 +28,8 @@ Every preset in the app comes from a real test on a Sculpfun SF-A9, module set t
 | Corrugated cardboard | Engrave, dark | 6000 | 20% | ✅ even dark brown |
 | Corrugated cardboard | Engrave, deep (shows the flutes) | 6000 | 40% | ✅ relief effect |
 | Corrugated cardboard 1.5–2 mm | Cut, 1 pass | 1500 | 100% | ✅ part drops out cleanly |
+| Coloured transparent acrylic 3 mm (orange) | Engrave | 1500 | 20% | ✅ even frosted white; above 40% it bubbles |
+| Coloured transparent acrylic 3 mm (orange) | Cut, 3 passes | 400 | 100% | ✅ glossy edges |
 
 <table>
 <tr>
@@ -56,6 +59,7 @@ LaserStudio è un programma per Windows che comanda il laser direttamente dalla 
 
 **Cosa fa**
 - **Lavoro**: trascini un logo, scegli il materiale e la dimensione. Il programma ritaglia da solo lo sfondo e prepara l'incisione. Poi tre pulsanti: *Zero qui*, *Cornice (laser spento)*, *Avvia laser*.
+- **Disegno**: un editor vettoriale pensato per il laser, in stile Inkscape. Forme (rettangolo con angoli arrotondati, cerchio, poligono, stella, linea), testo con i caratteri del PC, loghi PNG/JPG/SVG; sposta, ridimensiona, ruota, specchia, allinea, duplica, annulla. **Livelli laser** (incisione, linea, taglio) ognuno con le sue impostazioni o un materiale della libreria. **Vettorizza** immagini e testi per tagliarli e **Contorno** automatico per targhette e adesivi. Salva il progetto (.lsd), esporta SVG, manda al laser: prima le incisioni, poi i tagli (prima i fori interni).
 - **Materiali**: una libreria di impostazioni già provate (bambù, vetro con rotativo, pietra, cartone…) che cresce a ogni prova.
 - **Prove**: griglie di incisione e prove di taglio in pochi minuti, per trovare le impostazioni giuste su un materiale nuovo.
 - **Macchina**: movimento manuale, homing, profili *Piano* e *Rotativo a rulli* applicati e **verificati** sulla macchina, taratura guidata del rotativo, console GRBL.
@@ -75,6 +79,7 @@ LaserStudio is a Windows app that drives your laser directly over USB, without c
 
 **Features**
 - **Job**: drop a logo, pick a material and a size. Background removal and cropping are automatic. Then three buttons: *Zero here*, *Frame (laser off)*, *Start laser*.
+- **Design**: a vector editor made for the laser, Inkscape-style. Shapes (rounded rectangle, circle, polygon, star, line), text with your PC's fonts, PNG/JPG/SVG logos; move, resize, rotate, mirror, align, duplicate, undo. **Laser layers** (engrave, line, cut), each with its own settings or a material from the library. **Vectorize** images and text to cut them, and automatic **Outline** for plaques and stickers. Save the project (.lsd), export SVG, send to the laser: engraving first, then cuts (inner holes first).
 - **Materials**: a library of proven settings (bamboo, glass on a rotary, stone, cardboard…) that grows with every test.
 - **Tests**: engrave grids and cut tests in a few minutes, to dial in a new material.
 - **Machine**: jogging, homing, *Flatbed* and *Roller rotary* profiles written to the controller and **read back to verify**, guided rotary calibration, GRBL console.
@@ -94,6 +99,7 @@ LaserStudio ist eine Windows-App, die deinen Laser direkt über USB steuert, ohn
 
 **Funktionen**
 - **Auftrag**: Logo hineinziehen, Material und Größe wählen. Hintergrund und Zuschnitt werden automatisch erkannt. Dann drei Knöpfe: *Nullpunkt hier*, *Rahmen (Laser aus)*, *Laser starten*.
+- **Design**: ein Vektor-Editor für den Laser, im Stil von Inkscape. Formen (abgerundetes Rechteck, Kreis, Polygon, Stern, Linie), Text mit den Schriften des PCs, PNG/JPG/SVG-Logos; verschieben, skalieren, drehen, spiegeln, ausrichten, duplizieren, rückgängig. **Laser-Ebenen** (Gravur, Linie, Schnitt) mit eigenen Einstellungen oder einem Material aus der Bibliothek. Bilder und Text **vektorisieren** zum Schneiden und automatische **Kontur** für Schilder und Aufkleber. Projekt speichern (.lsd), SVG exportieren, an den Laser senden: zuerst Gravur, dann Schnitte (innere Löcher zuerst).
 - **Materialien**: eine Bibliothek erprobter Einstellungen (Bambus, Glas mit Rotation, Stein, Karton…), die mit jedem Test wächst.
 - **Tests**: Gravurraster und Schnitttests in wenigen Minuten.
 - **Maschine**: Verfahren, Referenzfahrt, Profile *Flachbett* und *Rollen-Rotation*, die geschrieben und **zur Kontrolle zurückgelesen** werden, geführte Rotationskalibrierung, GRBL-Konsole.

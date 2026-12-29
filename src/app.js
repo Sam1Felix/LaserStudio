@@ -685,6 +685,7 @@ function showTab(name) {
   $$('#nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
   $$('.tab').forEach(s => s.classList.toggle('active', s.id === 'tab-' + name));
   if (name === 'job') requestAnimationFrame(drawStage);
+  if (name === 'design') DS.show();
   if (name === 'tests') requestAnimationFrame(() => { drawTest('engrave'); drawTest('cut'); });
 }
 
@@ -692,13 +693,14 @@ function renderAll() {
   fillMaterialSelect(); renderMaterials(); renderProfiles(); renderProfileBadge(); renderLog(); renderStatus();
   $('#connectBtn').textContent = S.connected ? t('disconnect') : t('connect');
   updateJob(); drawTest('engrave'); drawTest('cut');
+  DS.i18n();
 }
 
 function wire() {
   $$('#nav button').forEach(b => b.onclick = () => showTab(b.dataset.tab));
   $('#lang').onchange = e => { S.lang = e.target.value; S.data.settings.lang = S.lang; save(); applyI18n(); };
   $('#openData').onclick = () => window.api.openDataFolder();
-  $('#aboutBtn').onclick = () => modal({ title: `<img src="icon.png" class="about-logo" />LaserStudio v1.0`, body: `<p>${t('about.body')}</p>`, buttons: [{ id: 'ok', label: t('ok') }] });
+  $('#aboutBtn').onclick = () => modal({ title: `<img src="icon.png" class="about-logo" />LaserStudio v1.1`, body: `<p>${t('about.body')}</p>`, buttons: [{ id: 'ok', label: t('ok') }] });
   $('#refreshPorts').onclick = refreshPorts;
   $('#connectBtn').onclick = toggleConnect;
 
@@ -777,6 +779,7 @@ function wire() {
   $('#lang').value = S.lang;
   hydrateIcons();
   wire();
+  DS.init();
   applyI18n();
   setKind('image');
   await refreshPorts();

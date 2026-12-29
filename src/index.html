@@ -10,10 +10,11 @@
   <aside class="sidebar">
     <div class="brand">
       <div class="brand-mark"><span></span></div>
-      <div><div class="brand-name">LaserStudio</div><div class="brand-ver">v1.0</div></div>
+      <div><div class="brand-name">LaserStudio</div><div class="brand-ver">v1.1</div></div>
     </div>
     <nav id="nav">
       <button data-tab="job" class="active"><svg viewBox="0 0 24 24"><path d="M4 20h16M12 3v10m0 0 4-4m-4 4-4-4"/></svg><span data-i18n="tab.job"></span></button>
+      <button data-tab="design"><svg viewBox="0 0 24 24"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="M2 2l7.586 7.586"/><circle cx="11" cy="11" r="2"/></svg><span data-i18n="tab.design"></span></button>
       <button data-tab="materials"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span data-i18n="tab.materials"></span></button>
       <button data-tab="tests"><svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/></svg><span data-i18n="tab.tests"></span></button>
       <button data-tab="machine"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span data-i18n="tab.machine"></span></button>
@@ -28,7 +29,7 @@
         <option value="de">Deutsch</option>
       </select>
       <button class="link" id="openData" data-i18n="openData"></button>
-      <button class="credit" id="aboutBtn"><span>LaserStudio v1.0</span><b>by Lowegate Studio</b></button>
+      <button class="credit" id="aboutBtn"><span>LaserStudio v1.1</span><b>by Lowegate Studio</b></button>
     </div>
   </aside>
 
@@ -130,6 +131,86 @@
             </div>
             <button class="link" id="btnSave" data-i18n="act.save"></button>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =============================================================== DESIGN -->
+    <section class="tab" id="tab-design">
+      <div class="ds-grid">
+        <div class="ds-tools card" id="dsTools">
+          <button data-tool="select" class="active" data-i18n-title="ds.tool.select"><i data-icon="cursor"></i></button>
+          <button data-tool="pan" data-i18n-title="ds.tool.pan"><i data-icon="hand"></i></button>
+          <hr />
+          <button data-tool="rect" data-i18n-title="ds.tool.rect"><i data-icon="square"></i></button>
+          <button data-tool="ellipse" data-i18n-title="ds.tool.ellipse"><i data-icon="circle"></i></button>
+          <button data-tool="polygon" data-i18n-title="ds.tool.polygon"><i data-icon="hexagon"></i></button>
+          <button data-tool="star" data-i18n-title="ds.tool.star"><i data-icon="star"></i></button>
+          <button data-tool="line" data-i18n-title="ds.tool.line"><i data-icon="pen"></i></button>
+          <button data-tool="text" data-i18n-title="ds.tool.text"><i data-icon="type"></i></button>
+          <button data-tool="image" data-i18n-title="ds.tool.image"><i data-icon="image"></i></button>
+          <input type="file" id="dsImgIn" accept="image/*,.svg" multiple hidden />
+        </div>
+
+        <div class="ds-center">
+          <div class="ds-bar card">
+            <div class="ds-group">
+              <button data-act="new" data-i18n-title="ds.new"><i data-icon="file"></i></button>
+              <button data-act="open" data-i18n-title="ds.open"><i data-icon="folder"></i></button>
+              <button data-act="save" data-i18n-title="ds.save"><i data-icon="save"></i></button>
+              <button data-act="svg" data-i18n-title="ds.svg"><i data-icon="download"></i></button>
+            </div>
+            <div class="ds-group">
+              <button data-act="undo" data-i18n-title="ds.undo"><i data-icon="undo"></i></button>
+              <button data-act="redo" data-i18n-title="ds.redo"><i data-icon="redo"></i></button>
+              <button data-act="dup" data-i18n-title="ds.dup"><i data-icon="copy"></i></button>
+              <button data-act="del" data-i18n-title="delete"><i data-icon="trash"></i></button>
+            </div>
+            <div class="ds-group">
+              <button data-act="flipx" data-i18n-title="ds.flipx"><i data-icon="flipH"></i></button>
+              <button data-act="flipy" data-i18n-title="ds.flipy"><i data-icon="flipV"></i></button>
+              <button data-act="rot90" data-i18n-title="ds.rot90"><i data-icon="rot90"></i></button>
+              <button data-act="front" data-i18n-title="ds.front"><i data-icon="front"></i></button>
+              <button data-act="back" data-i18n-title="ds.back"><i data-icon="back"></i></button>
+            </div>
+            <div class="ds-group">
+              <button data-act="left" data-i18n-title="ds.al.left"><i data-icon="alLeft"></i></button>
+              <button data-act="hcenter" data-i18n-title="ds.al.hc"><i data-icon="alHC"></i></button>
+              <button data-act="right" data-i18n-title="ds.al.right"><i data-icon="alRight"></i></button>
+              <button data-act="top" data-i18n-title="ds.al.top"><i data-icon="alTop"></i></button>
+              <button data-act="vcenter" data-i18n-title="ds.al.vc"><i data-icon="alVC"></i></button>
+              <button data-act="bottom" data-i18n-title="ds.al.bottom"><i data-icon="alBottom"></i></button>
+              <button data-act="bed" data-i18n-title="ds.al.bed"><i data-icon="target"></i></button>
+            </div>
+          </div>
+          <div class="ds-wrap" id="dsWrap"><canvas id="dsCanvas"></canvas></div>
+          <div class="ds-status"><span id="dsFile"></span><span class="grow"></span><span id="dsCursor"></span><div class="ds-group ds-zoombar">
+              <button data-act="snap" data-i18n-title="ds.snap"><i data-icon="grid"></i></button>
+              <button data-act="zout" data-i18n-title="ds.zout"><i data-icon="zoomOut"></i></button>
+              <span class="ds-zoom" id="dsZoom">100%</span>
+              <button data-act="zin" data-i18n-title="ds.zin"><i data-icon="zoomIn"></i></button>
+              <button data-act="fit" data-i18n-title="ds.fit"><i data-icon="fit"></i></button>
+              <button data-act="fitbed" data-i18n-title="ds.fitbed"><i data-icon="square"></i></button>
+            </div></div>
+        </div>
+
+        <div class="panel ds-panel">
+          <div class="card" id="dsProps"></div>
+          <div class="card" id="dsLayers"></div>
+          <div class="card actions">
+            <div class="ds-stats">
+              <div class="stat"><span data-i18n="job.size"></span><b id="dsSize">—</b></div>
+              <div class="stat"><span data-i18n="job.time"></span><b id="dsTime">—</b></div>
+              <div class="stat"><span data-i18n="ds.objects"></span><b id="dsCount">0</b></div>
+            </div>
+            <div class="steps">
+              <button class="step" id="dsZero"><b>1</b><span data-i18n="act.zero"></span></button>
+              <button class="step" id="dsFrame"><b>2</b><span data-i18n="act.frame"></span></button>
+              <button class="step fire" id="dsStart"><b>3</b><span data-i18n="act.start"></span></button>
+            </div>
+            <button class="link" id="dsSaveNc" data-i18n="act.save"></button>
+          </div>
+          <datalist id="dsFonts"></datalist>
         </div>
       </div>
     </section>
@@ -323,6 +404,7 @@
   <script src="i18n.js"></script>
   <script src="gcode.js"></script>
   <script src="image.js"></script>
+  <script src="design.js"></script>
   <script src="app.js"></script>
   <script src="ai-ui.js"></script>
 </body>

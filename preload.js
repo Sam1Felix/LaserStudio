@@ -16,6 +16,8 @@ contextBridge.exposeInMainWorld('api', {
   readSettings: () => ipcRenderer.invoke('grbl:settings'),
   saveGcode: (name, text) => ipcRenderer.invoke('file:saveGcode', { name, text }),
   openGcode: () => ipcRenderer.invoke('file:openGcode'),
+  saveText: o => ipcRenderer.invoke('file:saveText', o),
+  openText: o => ipcRenderer.invoke('file:openText', o),
   importPhoto: file => ipcRenderer.invoke('photo:import', webUtils.getPathForFile(file)),
   openPath: p => ipcRenderer.invoke('shell:open', p),
   aiSettings: () => ipcRenderer.invoke('ai:settings'),

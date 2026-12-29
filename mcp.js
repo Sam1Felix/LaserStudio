@@ -38,7 +38,7 @@ function createMcpServer({ askRenderer, emergencyStop, log }) {
           return ok({
             protocolVersion: params?.protocolVersion || '2025-06-18',
             capabilities: { tools: {} },
-            serverInfo: { name: 'laserstudio', version: '1.0.0' },
+            serverInfo: { name: 'laserstudio', version: '1.1.0' },
             instructions: 'Tools for a GRBL laser engraver driven by LaserStudio. Moving or firing always needs the user to confirm in the app; never claim a job ran unless the tool result says so.',
           });
         case 'ping': return ok({});
