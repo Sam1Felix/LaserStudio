@@ -1,0 +1,66 @@
+{
+  "name": "laserstudio",
+  "productName": "LaserStudio",
+  "version": "1.0.0",
+  "description": "Simple, safe desktop app to drive GRBL diode lasers (tested on Sculpfun SF-A9): material presets, flatbed/rotary profiles, image engraving, test grids.",
+  "main": "main.js",
+  "license": "MIT",
+  "author": "Lowegate Studio",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "serialport": "^12.0.0"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.0.0"
+  },
+  "build": {
+    "appId": "com.lowegatestudio.laserstudio",
+    "productName": "LaserStudio",
+    "files": [
+      "main.js",
+      "ai.js",
+      "mcp.js",
+      "preload.js",
+      "src/**/*",
+      "data/**/*",
+      "package.json",
+      "build/icon.png"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "LaserStudio-${version}-Setup.${ext}",
+      "shortcutName": "LaserStudio"
+    },
+    "portable": {
+      "artifactName": "LaserStudio-${version}-Portable.${ext}"
+    },
+    "copyright": "Copyright © 2026 Lowegate Studio"
+  },
+  "allowScripts": {
+    "electron@33.4.11": true,
+    "@serialport/bindings-cpp@12.0.1": true
+  }
+}

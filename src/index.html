@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data: file:; style-src 'self' 'unsafe-inline'" />
+  <title>LaserStudio</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark"><span></span></div>
+      <div><div class="brand-name">LaserStudio</div><div class="brand-ver">v1.0</div></div>
+    </div>
+    <nav id="nav">
+      <button data-tab="job" class="active"><svg viewBox="0 0 24 24"><path d="M4 20h16M12 3v10m0 0 4-4m-4 4-4-4"/></svg><span data-i18n="tab.job"></span></button>
+      <button data-tab="materials"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span data-i18n="tab.materials"></span></button>
+      <button data-tab="tests"><svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/></svg><span data-i18n="tab.tests"></span></button>
+      <button data-tab="machine"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span data-i18n="tab.machine"></span></button>
+      <button data-tab="log"><svg viewBox="0 0 24 24"><path d="M4 4h12l4 4v12H4z"/><path d="M8 12h8M8 16h5"/></svg><span data-i18n="tab.log"></span></button>
+      <button data-tab="ai"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.6L18 9.4l-4.2 1.8L12 16l-1.8-4.8L6 9.4l4.2-1.8z"/><path d="M18.5 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg><span data-i18n="tab.ai"></span></button>
+      <button data-tab="settings"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span data-i18n="tab.settings"></span></button>
+    </nav>
+    <div class="sidebar-foot">
+      <select id="lang">
+        <option value="it">Italiano</option>
+        <option value="en">English</option>
+        <option value="de">Deutsch</option>
+      </select>
+      <button class="link" id="openData" data-i18n="openData"></button>
+      <button class="credit" id="aboutBtn"><span>LaserStudio v1.0</span><b>by Lowegate Studio</b></button>
+    </div>
+  </aside>
+
+  <main>
+    <header class="topbar">
+      <div class="conn">
+        <select id="portSel"></select>
+        <button class="icon-btn" id="refreshPorts" data-i18n-title="conn.refresh"><i data-icon="refresh"></i></button>
+        <button class="btn" id="connectBtn" data-i18n="connect"></button>
+      </div>
+      <div class="pill" id="statePill"><i></i><span id="stateText">—</span></div>
+      <div class="pos"><span>X</span><b id="posX">—</b><span>Y</span><b id="posY">—</b></div>
+      <div class="profile-badge" id="profileBadge">—</div>
+      <div class="grow"></div>
+      <button class="stop" id="stopBtn"><span>STOP</span></button>
+    </header>
+
+    <!-- =============================================================== JOB -->
+    <section class="tab active" id="tab-job">
+      <div class="job-grid">
+        <div class="stage card">
+          <div class="stage-head">
+            <h2 data-i18n="job.title"></h2>
+            <div class="seg" id="jobKind">
+              <button data-kind="image" class="active" data-i18n="job.kind.image"></button>
+              <button data-kind="cut" data-i18n="job.kind.cut"></button>
+              <button data-kind="file" data-i18n="job.kind.file"></button>
+            </div>
+          </div>
+          <div class="drop" id="drop">
+            <canvas id="stageCanvas"></canvas>
+            <div class="drop-hint" id="dropHint">
+              <div class="drop-icon"><i data-icon="upload"></i></div>
+              <div data-i18n="job.drop"></div>
+              <button class="btn ghost" id="pickImage" data-i18n="job.pick"></button>
+              <input type="file" id="imageInput" accept="image/*" hidden />
+            </div>
+          </div>
+          <div class="stage-foot">
+            <div class="stat"><span data-i18n="job.size"></span><b id="statSize">—</b></div>
+            <div class="stat"><span data-i18n="job.time"></span><b id="statTime">—</b></div>
+            <div class="stat"><span data-i18n="job.burn"></span><b id="statBurn">—</b></div>
+            <div class="stat"><span data-i18n="job.lines"></span><b id="statLines">—</b></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="card">
+            <h3 data-i18n="job.material"></h3>
+            <select id="jobMaterial"></select>
+            <div class="mat-note" id="jobMatNote"></div>
+            <div class="row3">
+              <label><span data-i18n="f.speed"></span><input type="number" id="jSpeed" value="3000" min="50" max="20000" step="50" /><em>mm/min</em></label>
+              <label><span data-i18n="f.power"></span><input type="number" id="jPower" value="20" min="0" max="100" step="1" /><em>%</em></label>
+              <label><span data-i18n="f.passes"></span><input type="number" id="jPasses" value="1" min="1" max="20" step="1" /><em>×</em></label>
+            </div>
+          </div>
+
+          <div class="card" id="imgCard">
+            <h3 data-i18n="job.image"></h3>
+            <div class="seg small" id="imgMode">
+              <button data-mode="dark" class="active" data-i18n="img.dark"></button>
+              <button data-mode="light" data-i18n="img.light"></button>
+            </div>
+            <label class="slider"><span data-i18n="img.threshold"></span><input type="range" id="threshold" min="1" max="254" value="128" /><b id="thresholdVal">128</b></label>
+            <label class="check"><input type="checkbox" id="removeBg" /><span data-i18n="img.removeBg"></span></label>
+            <label class="check"><input type="checkbox" id="invert" /><span data-i18n="img.invert"></span></label>
+          </div>
+
+          <div class="card" id="cutCard" hidden>
+            <h3 data-i18n="job.cutShape"></h3>
+            <div class="seg small" id="cutShape">
+              <button data-shape="rect" class="active" data-i18n="cut.rect"></button>
+              <button data-shape="circle" data-i18n="cut.circle"></button>
+            </div>
+          </div>
+
+          <div class="card" id="fileCard" hidden>
+            <h3 data-i18n="job.kind.file"></h3>
+            <button class="btn ghost wide" id="openFile" data-i18n="file.open"></button>
+            <div class="mat-note" id="fileInfo"></div>
+          </div>
+
+          <div class="card" id="sizeCard">
+            <h3 data-i18n="job.dimensions"></h3>
+            <div class="row3">
+              <label><span data-i18n="f.width"></span><input type="number" id="jW" min="1" max="400" step="0.5" value="50" /><em>mm</em></label>
+              <label><span data-i18n="f.height"></span><input type="number" id="jH" min="1" max="400" step="0.5" value="50" /><em>mm</em></label>
+              <label class="check lock"><input type="checkbox" id="lockRatio" checked /><span title="1:1"><i data-icon="link"></i></span></label>
+            </div>
+            <div class="rotary-note" id="rotaryNote" hidden><i data-icon="rotate"></i><span data-i18n="job.rotaryNote"></span></div>
+          </div>
+
+          <div class="card actions">
+            <div class="steps">
+              <button class="step" id="btnZero"><b>1</b><span data-i18n="act.zero"></span></button>
+              <button class="step" id="btnFrame"><b>2</b><span data-i18n="act.frame"></span></button>
+              <button class="step fire" id="btnStart"><b>3</b><span data-i18n="act.start"></span></button>
+            </div>
+            <button class="link" id="btnSave" data-i18n="act.save"></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =============================================================== MATERIALS -->
+    <section class="tab" id="tab-materials">
+      <div class="tab-head">
+        <div><h2 data-i18n="mat.title"></h2><p data-i18n="mat.sub"></p></div>
+        <button class="btn" id="addMaterial" data-i18n="mat.add"></button>
+      </div>
+      <div class="mat-grid" id="matGrid"></div>
+    </section>
+
+    <!-- =============================================================== TESTS -->
+    <section class="tab" id="tab-tests">
+      <div class="tab-head"><div><h2 data-i18n="test.title"></h2><p data-i18n="test.sub"></p></div></div>
+      <div class="tests-grid">
+        <div class="card">
+          <h3 data-i18n="test.engrave"></h3>
+          <label class="full"><span data-i18n="test.speeds"></span><input id="tgSpeeds" value="3000,4500,6000" /></label>
+          <label class="full"><span data-i18n="test.powers"></span><input id="tgPowers" value="10,20,30,40" /></label>
+          <label class="full"><span data-i18n="test.side"></span><input type="number" id="tgSide" value="8" min="3" max="30" /></label>
+          <canvas class="test-preview" id="tgPreview"></canvas>
+          <div class="mat-note" id="tgInfo"></div>
+          <div class="steps">
+            <button class="step" data-test="engrave" data-act="frame"><b>2</b><span data-i18n="act.frame"></span></button>
+            <button class="step fire" data-test="engrave" data-act="start"><b>3</b><span data-i18n="act.start"></span></button>
+          </div>
+        </div>
+        <div class="card">
+          <h3 data-i18n="test.cut"></h3>
+          <label class="full"><span data-i18n="test.speeds"></span><input id="tcSpeeds" value="1500,1000,600,300" /></label>
+          <div class="row3">
+            <label><span data-i18n="f.power"></span><input type="number" id="tcPower" value="100" min="1" max="100" /><em>%</em></label>
+            <label><span data-i18n="f.passes"></span><input type="number" id="tcPasses" value="1" min="1" max="10" /><em>×</em></label>
+            <label><span data-i18n="test.side"></span><input type="number" id="tcSide" value="10" min="3" max="40" /><em>mm</em></label>
+          </div>
+          <canvas class="test-preview" id="tcPreview"></canvas>
+          <div class="mat-note" id="tcInfo"></div>
+          <div class="steps">
+            <button class="step" data-test="cut" data-act="frame"><b>2</b><span data-i18n="act.frame"></span></button>
+            <button class="step fire" data-test="cut" data-act="start"><b>3</b><span data-i18n="act.start"></span></button>
+          </div>
+        </div>
+      </div>
+      <p class="hint" data-i18n="test.hint"></p>
+    </section>
+
+    <!-- =============================================================== MACHINE -->
+    <section class="tab" id="tab-machine">
+      <div class="machine-grid">
+        <div class="card">
+          <h3 data-i18n="mac.move"></h3>
+          <div class="jog">
+            <button data-jog="-1,1"><i data-icon="arrow" class="r-45"></i></button><button data-jog="0,1"><i data-icon="arrow" class="r0"></i></button><button data-jog="1,1"><i data-icon="arrow" class="r45"></i></button>
+            <button data-jog="-1,0"><i data-icon="arrow" class="r-90"></i></button><button class="center" id="goZero" title="X0 Y0"><i data-icon="crosshair"></i></button><button data-jog="1,0"><i data-icon="arrow" class="r90"></i></button>
+            <button data-jog="-1,-1"><i data-icon="arrow" class="r-135"></i></button><button data-jog="0,-1"><i data-icon="arrow" class="r180"></i></button><button data-jog="1,-1"><i data-icon="arrow" class="r135"></i></button>
+          </div>
+          <div class="seg small" id="jogStep">
+            <button data-step="0.1">0.1</button><button data-step="1">1</button><button data-step="10" class="active">10</button><button data-step="50">50</button>
+          </div>
+          <div class="btn-row">
+            <button class="btn ghost" id="macZero" data-i18n="act.zero"></button>
+            <button class="btn ghost" id="macHome" data-i18n="mac.home"></button>
+            <button class="btn ghost" id="macUnlock" data-i18n="mac.unlock"></button>
+          </div>
+          <p class="hint" data-i18n="mac.moveHint"></p>
+        </div>
+
+        <div class="card">
+          <h3 data-i18n="mac.profiles"></h3>
+          <div id="profileList"></div>
+          <button class="link" id="backupBtn" data-i18n="mac.backup"></button>
+        </div>
+
+        <div class="card">
+          <h3 data-i18n="cal.title"></h3>
+          <p class="hint" data-i18n="cal.how"></p>
+          <div class="row3">
+            <label><span data-i18n="cal.cmd"></span><input type="number" id="calCmd" value="40" min="5" max="200" /><em>mm</em></label>
+            <label><span data-i18n="cal.measured"></span><input type="number" id="calMeas" placeholder="55" step="0.5" /><em>mm</em></label>
+          </div>
+          <div class="btn-row">
+            <button class="btn ghost" id="calMove" data-i18n="cal.move"></button>
+            <button class="btn" id="calApply" data-i18n="cal.apply"></button>
+          </div>
+          <div class="mat-note" id="calResult"></div>
+        </div>
+
+        <div class="card console-card">
+          <h3 data-i18n="mac.console"></h3>
+          <div class="console" id="console"></div>
+          <form id="consoleForm"><input id="consoleInput" placeholder="$$  ·  ?  ·  G0 X10" autocomplete="off" /><button class="btn"><i data-icon="enter"></i></button></form>
+        </div>
+      </div>
+    </section>
+
+    <!-- =============================================================== LOG -->
+    <section class="tab" id="tab-log">
+      <div class="tab-head">
+        <div><h2 data-i18n="log.title"></h2><p data-i18n="log.sub"></p></div>
+        <button class="btn" id="addLog" data-i18n="log.add"></button>
+      </div>
+      <div class="log-list" id="logList"></div>
+    </section>
+  
+
+    <!-- =============================================================== AI ASSISTANT -->
+    <section class="tab" id="tab-ai">
+      <div class="ai-grid">
+        <div class="card chat-card">
+          <div class="chat-head">
+            <h3 data-i18n="ai.chat"></h3>
+            <span class="badge" id="aiWho">—</span>
+          </div>
+          <div class="chat" id="chat"></div>
+          <form id="chatForm">
+            <label class="check attach"><input type="checkbox" id="chatPhoto" /><i data-icon="camera"></i><span data-i18n="ai.attach"></span></label>
+            <div class="chat-input"><textarea id="chatInput" rows="2"></textarea><button class="btn" id="chatSend"><i data-icon="send"></i> <span data-i18n="ai.send"></span></button></div>
+          </form>
+        </div>
+        <div class="card cam-card">
+          <h3 data-i18n="cam.title"></h3>
+          <div class="cam-view"><video id="camVideo" autoplay muted playsinline></video><div class="cam-off" id="camOff" data-i18n="cam.off"></div></div>
+          <div class="btn-row">
+            <button class="btn ghost" id="camToggle" data-i18n="cam.on"></button>
+            <button class="btn ghost" id="camShot"><i data-icon="camera"></i> <span data-i18n="cam.shot"></span></button>
+          </div>
+          <p class="hint" data-i18n="ai.hint"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- =============================================================== SETTINGS -->
+    <section class="tab" id="tab-settings">
+      <div class="tab-head"><div><h2 data-i18n="set.title"></h2><p data-i18n="set.sub"></p></div></div>
+      <div class="settings-grid">
+        <div class="card">
+          <h3 data-i18n="set.ai"></h3>
+          <label class="full"><span data-i18n="set.provider"></span><select id="aiProvider"></select></label>
+          <label class="full" id="aiKeyRow"><span data-i18n="set.key"></span>
+            <div class="inline"><input type="password" id="aiKey" autocomplete="off" /><button class="btn ghost" id="aiKeySave" data-i18n="save"></button></div>
+            <em class="keystate" id="aiKeyState"></em>
+          </label>
+          <label class="full" id="aiOllamaRow" hidden><span>Ollama URL</span><input id="aiOllamaUrl" /></label>
+          <label class="full"><span data-i18n="set.model"></span>
+            <div class="inline"><input id="aiModel" list="aiModelList" /><button class="btn ghost" id="aiLoadModels" data-i18n="set.loadModels"></button></div>
+            <datalist id="aiModelList"></datalist>
+          </label>
+          <div class="btn-row"><button class="btn" id="aiTest" data-i18n="set.test"></button></div>
+          <p class="hint" data-i18n="set.keyHint"></p>
+        </div>
+
+        <div class="card">
+          <h3 data-i18n="cam.title"></h3>
+          <label class="full"><span data-i18n="cam.device"></span><select id="camDevice"></select></label>
+          <label class="full"><span data-i18n="cam.rotate"></span>
+            <select id="camRotate"><option value="0">0°</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select></label>
+          <p class="hint" data-i18n="cam.hint"></p>
+        </div>
+
+        <div class="card">
+          <h3 data-i18n="mcp.title"></h3>
+          <label class="check"><input type="checkbox" id="mcpEnabled" /><span data-i18n="mcp.enable"></span></label>
+          <div class="row3">
+            <label><span data-i18n="mcp.port"></span><input type="number" id="mcpPort" value="8787" min="1024" max="65535" /></label>
+            <label style="grid-column: span 2"><span data-i18n="mcp.token"></span><input id="mcpToken" placeholder="—" /></label>
+          </div>
+          <div class="mat-note" id="mcpState"></div>
+          <pre class="code" id="mcpCmd"></pre>
+          <p class="hint" data-i18n="mcp.hint"></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- running job overlay -->
+  <div class="run" id="runBox" hidden>
+    <div class="run-ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" class="bg"/><circle cx="60" cy="60" r="52" class="fg" id="runRing"/></svg><b id="runPct">0%</b></div>
+    <div class="run-info">
+      <div class="run-title" id="runTitle"></div>
+      <div class="run-sub" id="runSub"></div>
+    </div>
+    <button class="btn ghost" id="pauseBtn" data-i18n="run.pause"></button>
+  </div>
+
+  <dialog id="modal"><form method="dialog" id="modalForm"></form></dialog>
+  <div class="toast" id="toast"></div>
+
+  <script src="icons.js"></script>
+  <script src="i18n.js"></script>
+  <script src="gcode.js"></script>
+  <script src="image.js"></script>
+  <script src="app.js"></script>
+  <script src="ai-ui.js"></script>
+</body>
+</html>

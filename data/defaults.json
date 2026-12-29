@@ -1,0 +1,222 @@
+{
+  "materials": [
+    {
+      "id": "bamboo-engrave",
+      "name": {
+        "it": "Bambù (tagliere)",
+        "en": "Bamboo (cutting board)",
+        "de": "Bambus (Schneidebrett)"
+      },
+      "icon": "wood",
+      "op": "engrave",
+      "profile": "flatbed",
+      "module": "20 W",
+      "speed": 4500,
+      "power": 40,
+      "passes": 1,
+      "lpmm": 10,
+      "status": "ok",
+      "notes": {
+        "it": "Scuro uniforme. Alternativa 3000 mm/min @ 30% (più fumo).",
+        "en": "Even dark tone. Alternative 3000 mm/min @ 30% (more smoke).",
+        "de": "Gleichmäßig dunkel. Alternative 3000 mm/min @ 30 % (mehr Rauch)."
+      }
+    },
+    {
+      "id": "glass-acrylic-rotary",
+      "name": {
+        "it": "Vetro + vernice acrilica (rotativo)",
+        "en": "Glass + acrylic paint (rotary)",
+        "de": "Glas + Acrylfarbe (Rotation)"
+      },
+      "icon": "glass",
+      "op": "engrave",
+      "profile": "rotary-rollers",
+      "module": "20 W",
+      "speed": 2000,
+      "power": 50,
+      "passes": 1,
+      "lpmm": 10,
+      "status": "ok",
+      "notes": {
+        "it": "Coprire il vetro con acrilico (anche rosa), asciugare all'aria: la pistola termica può crepare il vetro. Dopo l'incisione lavare la vernice. 50% più pulito di 70–90%.",
+        "en": "Coat the glass with acrylic paint, let it air-dry (a heat gun can crack glass). Wash the paint off afterwards. 50% is cleaner than 70–90%.",
+        "de": "Glas mit Acrylfarbe bestreichen, an der Luft trocknen lassen (Heißluft kann Glas sprengen). Danach Farbe abwaschen. 50 % sauberer als 70–90 %."
+      }
+    },
+    {
+      "id": "stone-engrave",
+      "name": {
+        "it": "Pietra naturale a lastra",
+        "en": "Natural stone slab",
+        "de": "Naturstein-Platte"
+      },
+      "icon": "stone",
+      "op": "engrave",
+      "profile": "flatbed",
+      "module": "20 W",
+      "speed": 2000,
+      "power": 80,
+      "passes": 1,
+      "lpmm": 10,
+      "status": "test",
+      "notes": {
+        "it": "1000 @ 100% era troppo (centro vetrificato giallo): da provare 2000 @ 80%. Trucco: riempire l'incisione con acrilico bianco.",
+        "en": "1000 @ 100% was too much (yellow glazed centre): try 2000 @ 80%. Tip: fill the engraving with white acrylic.",
+        "de": "1000 @ 100 % war zu viel (gelb verglast): 2000 @ 80 % testen. Tipp: Gravur mit weißer Acrylfarbe füllen."
+      }
+    },
+    {
+      "id": "cardboard-mark-light",
+      "name": {
+        "it": "Cartone ondulato — leggera (solo colore)",
+        "en": "Corrugated cardboard — light (colour only)",
+        "de": "Wellpappe — leicht (nur Farbe)"
+      },
+      "icon": "box",
+      "op": "engrave",
+      "profile": "flatbed",
+      "module": "20 W",
+      "speed": 6000,
+      "power": 12,
+      "passes": 1,
+      "lpmm": 10,
+      "status": "test",
+      "notes": {
+        "it": "Solo un tono più scuro della carta, nessuna profondità. Ideale per testi piccoli e dettagli fini. Da verificare: se troppo chiaro salire a 15%.",
+        "en": "Just a darker shade of the paper, no depth. Good for small text and fine details. To verify: if too pale go up to 15%.",
+        "de": "Nur ein dunklerer Farbton, keine Tiefe. Gut für kleine Texte. Zu prüfen: wenn zu hell auf 15 % erhöhen."
+      }
+    },
+    {
+      "id": "cardboard-engrave",
+      "name": {
+        "it": "Cartone ondulato — incisione scura",
+        "en": "Corrugated cardboard — dark engrave",
+        "de": "Wellpappe — dunkle Gravur"
+      },
+      "icon": "box",
+      "op": "engrave",
+      "profile": "flatbed",
+      "module": "20 W",
+      "speed": 6000,
+      "power": 20,
+      "passes": 1,
+      "lpmm": 10,
+      "status": "ok",
+      "notes": {
+        "it": "Marrone scuro uniforme. Con più energia brucia la carta superiore e si vedono le onde.",
+        "en": "Even dark brown. More energy burns through the top liner and shows the flutes.",
+        "de": "Gleichmäßig dunkelbraun. Mehr Energie brennt die Deckschicht durch."
+      }
+    },
+    {
+      "id": "cardboard-engrave-deep",
+      "name": {
+        "it": "Cartone ondulato — media (metà spessore)",
+        "en": "Corrugated cardboard — medium (half depth)",
+        "de": "Wellpappe — mittel (halbe Tiefe)"
+      },
+      "icon": "box",
+      "op": "engrave",
+      "profile": "flatbed",
+      "module": "20 W",
+      "speed": 6000,
+      "power": 40,
+      "passes": 1,
+      "lpmm": 10,
+      "status": "ok",
+      "notes": {
+        "it": "Provato: brucia la carta superiore e scopre le onde interne (effetto rilievo). Anche 3000 @ 20% dà lo stesso effetto. Non adatto a dettagli sotto 2 mm.",
+        "en": "Tested: burns away the top liner and reveals the flutes (relief effect). 3000 @ 20% gives the same. Not for details under 2 mm.",
+        "de": "Getestet: entfernt die Deckschicht und legt die Wellen frei (Relief). 3000 @ 20 % ebenso. Nicht für Details unter 2 mm."
+      }
+    },
+    {
+      "id": "cardboard-score",
+      "name": {
+        "it": "Cartone ondulato — linea di piega",
+        "en": "Corrugated cardboard — fold line (score)",
+        "de": "Wellpappe — Rilllinie (Falz)"
+      },
+      "icon": "box",
+      "op": "cut",
+      "profile": "flatbed",
+      "module": "20 W",
+      "speed": 3000,
+      "power": 40,
+      "passes": 1,
+      "lpmm": 10,
+      "status": "test",
+      "notes": {
+        "it": "Taglio a metà spessore per piegare il cartone in modo netto (scatole, espositori). Da verificare: deve incidere senza staccare.",
+        "en": "Half-depth cut to fold the cardboard cleanly (boxes, displays). To verify: must score without cutting through.",
+        "de": "Halbtiefer Schnitt zum sauberen Falten (Schachteln, Displays). Zu prüfen: darf nicht durchtrennen."
+      }
+    },
+    {
+      "id": "cardboard-cut",
+      "name": {
+        "it": "Cartone ondulato 1,5–2 mm — taglio",
+        "en": "Corrugated cardboard 1.5–2 mm — cut",
+        "de": "Wellpappe 1,5–2 mm — Schnitt"
+      },
+      "icon": "box",
+      "op": "cut",
+      "profile": "flatbed",
+      "module": "20 W",
+      "speed": 1500,
+      "power": 100,
+      "passes": 1,
+      "lpmm": 10,
+      "status": "ok",
+      "notes": {
+        "it": "Prova: 1500/1000/600/300 mm/min @ 100% staccano tutti il pezzo. 1500 è il più pulito e veloce; 300 carbonizza. Tenere uno spruzzino vicino.",
+        "en": "Test: 1500/1000/600/300 mm/min @ 100% all drop the part. 1500 is cleanest and fastest; 300 chars. Keep a spray bottle at hand.",
+        "de": "Test: 1500/1000/600/300 mm/min @ 100 % trennen alle durch. 1500 am saubersten und schnellsten; 300 verkohlt. Sprühflasche bereithalten."
+      }
+    }
+  ],
+  "profiles": [
+    {
+      "id": "flatbed",
+      "name": {
+        "it": "Piano (motore Y)",
+        "en": "Flatbed (Y motor)",
+        "de": "Flachbett (Y-Motor)"
+      },
+      "builtin": true,
+      "settings": {
+        "22": 1,
+        "101": 100,
+        "111": 20000,
+        "121": 1000
+      },
+      "notes": {
+        "it": "Valori di fabbrica Sculpfun SF-A9, homing attivo.",
+        "en": "Sculpfun SF-A9 factory values, homing enabled.",
+        "de": "Sculpfun SF-A9 Werkswerte, Referenzfahrt aktiv."
+      }
+    },
+    {
+      "id": "rotary-rollers",
+      "name": {
+        "it": "Rotativo a rulli (porta Y)",
+        "en": "Roller rotary (Y port)",
+        "de": "Rollen-Rotation (Y-Anschluss)"
+      },
+      "builtin": true,
+      "settings": {
+        "22": 0,
+        "101": 72.727,
+        "111": 3000,
+        "121": 200
+      },
+      "notes": {
+        "it": "Macchina SPENTA, cavo del rotativo nella porta del motore Y. Rulli PARALLELI alla trave X. Taratura: 40 mm comandati = 55 mm misurati → $101 = 100 × 40/55. Vale per qualsiasi diametro.",
+        "en": "Machine OFF, rotary cable in the Y-motor port. Rollers PARALLEL to the X beam. Calibration: 40 mm commanded = 55 mm measured → $101 = 100 × 40/55. Valid for any diameter.",
+        "de": "Maschine AUS, Rotationskabel in den Y-Motor-Anschluss. Rollen PARALLEL zum X-Balken. Kalibrierung: 40 mm befohlen = 55 mm gemessen → $101 = 100 × 40/55. Gilt für jeden Durchmesser."
+      }
+    }
+  ]
+}

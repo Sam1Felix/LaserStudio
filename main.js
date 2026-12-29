@@ -1,0 +1,297 @@
+// LaserStudio — main process: window, data storage, GRBL serial controller.
+const { app, BrowserWindow, ipcMain, dialog, shell } = require('electron');
+const path = require('path');
+const fs = require('fs');
+const { SerialPort, ReadlineParser } = require('serialport');
+const AI = require('./ai');
+const { createMcpServer } = require('./mcp');
+
+// developer aid: run a second copy with its own data folder (LS_USERDATA=C:\some\dir)
+if (process.env.LS_USERDATA) app.setPath('userData', process.env.LS_USERDATA);
+
+let win = null;
+const RX_BUFFER = 127; // GRBL serial RX buffer (128) minus one
+
+// ---------------------------------------------------------------- data store
+const dataFile = () => path.join(app.getPath('userData'), 'laserstudio-data.json');
+const photoDir = () => path.join(app.getPath('userData'), 'photos');
+
+function loadData() {
+  const defaults = JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'defaults.json'), 'utf8'));
+  let data = null;
+  try { data = JSON.parse(fs.readFileSync(dataFile(), 'utf8')); } catch (_) { /* first run */ }
+  if (!data) data = { ...defaults, log: [], settings: { lang: 'it', port: '' } };
+  // add built-in presets/profiles that are new in this version (never overwrite user edits)
+  for (const key of ['materials', 'profiles']) {
+    data[key] = data[key] || [];
+    for (const d of defaults[key]) if (!data[key].some(x => x.id === d.id)) data[key].push(d);
+  }
+  data.log = data.log || [];
+  data.settings = { lang: 'it', port: '', ...(data.settings || {}) };
+  return data;
+}
+// The main process owns the data; the renderer never sees API keys.
+let store = null;
+function getStore() { if (!store) store = loadData(); return store; }
+function forRenderer() {
+  const d = JSON.parse(JSON.stringify(getStore()));
+  if (d.settings.ai) delete d.settings.ai.keys;
+  return d;
+}
+function saveFromRenderer(d) {
+  const { ai, mcp: mcpCfg } = getStore().settings;
+  store = d;
+  store.settings.ai = ai;
+  store.settings.mcp = mcpCfg;
+  return saveData(store);
+}
+function saveData(data) {
+  fs.mkdirSync(path.dirname(dataFile()), { recursive: true });
+  const tmp = dataFile() + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(data, null, 2));
+  fs.renameSync(tmp, dataFile());
+  return true;
+}
+
+// ---------------------------------------------------------------- GRBL
+const grbl = {
+  port: null,
+  queue: [],        // lines waiting to be sent: {line, resolve, collect, job}
+  sent: [],         // lines in GRBL buffer, waiting for ok/error
+  status: null,
+  wco: [0, 0, 0],
+  job: null,        // {total, acked, errors, started, done, paused}
+  poll: null,
+  lastAlarm: null,
+};
+
+function emit(ch, payload) { if (win && !win.isDestroyed()) win.webContents.send(ch, payload); }
+
+function bufferUsed() { return grbl.sent.reduce((a, s) => a + s.line.length + 1, 0); }
+
+function pump() {
+  if (!grbl.port || !grbl.port.isOpen) return;
+  while (grbl.queue.length) {
+    const next = grbl.queue[0];
+    if (bufferUsed() + next.line.length + 1 > RX_BUFFER && grbl.sent.length) break;
+    grbl.queue.shift();
+    grbl.sent.push(next);
+    grbl.port.write(next.line + '\n');
+    if (!next.job) emit('grbl:console', { dir: 'out', text: next.line });
+  }
+}
+
+function enqueue(line, job = false) {
+  return new Promise(resolve => {
+    grbl.queue.push({ line, resolve, collect: [], job });
+    pump();
+  });
+}
+
+function parseStatus(s) {
+  // <Idle|MPos:0.000,0.000,0.000|FS:0,0|WCO:0.000,0.000,0.000|Pn:X>
+  const parts = s.slice(1, -1).split('|');
+  const st = { state: parts[0], mpos: null, wpos: null, fs: null, pins: '' };
+  for (const p of parts.slice(1)) {
+    const [k, v] = p.split(':');
+    const nums = v ? v.split(',').map(Number) : [];
+    if (k === 'MPos') st.mpos = nums;
+    if (k === 'WPos') st.wpos = nums;
+    if (k === 'WCO') grbl.wco = nums;
+    if (k === 'FS') st.fs = nums;
+    if (k === 'Pn') st.pins = v;
+  }
+  if (st.mpos && !st.wpos) st.wpos = st.mpos.map((m, i) => m - (grbl.wco[i] || 0));
+  if (st.wpos && !st.mpos) st.mpos = st.wpos.map((w, i) => w + (grbl.wco[i] || 0));
+  return st;
+}
+
+function onLine(raw) {
+  const line = raw.trim();
+  if (!line) return;
+  if (line.startsWith('<')) {
+    grbl.status = parseStatus(line);
+    emit('grbl:status', grbl.status);
+    if (grbl.job && grbl.job.allAcked && !grbl.job.done && grbl.status.state === 'Idle') finishJob(true);
+    return;
+  }
+  if (line === 'ok' || line.startsWith('error')) {
+    const item = grbl.sent.shift();
+    if (item) {
+      if (!item.job) emit('grbl:console', { dir: 'in', text: line });
+      if (item.job && grbl.job) {
+        grbl.job.acked++;
+        if (line.startsWith('error')) { grbl.job.errors++; emit('grbl:console', { dir: 'in', text: `${line}  ← ${item.line}` }); }
+        if (grbl.job.acked >= grbl.job.total) grbl.job.allAcked = true;
+      }
+      item.resolve({ ok: line === 'ok', reply: line, lines: item.collect });
+    }
+    pump();
+    return;
+  }
+  // informational line: belongs to the oldest pending command ($$, $#, $I, ...)
+  if (grbl.sent[0]) grbl.sent[0].collect.push(line);
+  if (line.startsWith('ALARM')) { grbl.lastAlarm = line; if (grbl.job && !grbl.job.done) finishJob(false, line); }
+  emit('grbl:console', { dir: 'in', text: line });
+}
+
+function finishJob(ok, reason) {
+  const j = grbl.job;
+  if (!j || j.done) return;
+  j.done = true;
+  emit('grbl:job', { done: true, ok, reason: reason || '', acked: j.acked, total: j.total, errors: j.errors, seconds: (Date.now() - j.started) / 1000 });
+}
+
+async function connect(portPath) {
+  await disconnect();
+  return new Promise(resolve => {
+    const port = new SerialPort({ path: portPath, baudRate: 115200, autoOpen: false });
+    port.open(err => {
+      if (err) return resolve({ ok: false, error: err.message });
+      grbl.port = port;
+      grbl.queue = []; grbl.sent = [];
+      const parser = port.pipe(new ReadlineParser({ delimiter: '\n' }));
+      parser.on('data', onLine);
+      port.on('close', () => { clearInterval(grbl.poll); grbl.port = null; emit('grbl:connection', { connected: false }); });
+      port.on('error', e => emit('grbl:console', { dir: 'err', text: e.message }));
+      grbl.poll = setInterval(() => { if (port.isOpen) port.write('?'); }, 250);
+      emit('grbl:connection', { connected: true, port: portPath });
+      resolve({ ok: true });
+    });
+  });
+}
+
+async function disconnect() {
+  clearInterval(grbl.poll);
+  if (grbl.port && grbl.port.isOpen) await new Promise(r => grbl.port.close(() => r()));
+  grbl.port = null;
+}
+
+function realtime(byte) { if (grbl.port && grbl.port.isOpen) grbl.port.write(Buffer.from([byte])); }
+
+function emergencyStop() {
+  // feed hold → soft reset → laser off. Same sequence as the tested Python sender.
+  realtime(0x21); // '!'
+  setTimeout(() => {
+    realtime(0x18);
+    grbl.queue = []; grbl.sent = [];
+    if (grbl.job) finishJob(false, 'STOP');
+    setTimeout(() => { if (grbl.port && grbl.port.isOpen) grbl.port.write('M5\n'); }, 1200);
+  }, 300);
+}
+
+function startJob(gcode) {
+  if (!grbl.port) return { ok: false, error: 'not connected' };
+  if (grbl.job && !grbl.job.done) return { ok: false, error: 'job running' };
+  const lines = gcode.split(/\r?\n/).map(l => l.replace(/;.*$/, '').trim()).filter(Boolean);
+  grbl.job = { total: lines.length, acked: 0, errors: 0, started: Date.now(), done: false, allAcked: false };
+  for (const l of lines) enqueue(l, true);
+  const tick = setInterval(() => {
+    const j = grbl.job;
+    if (!j || j.done) return clearInterval(tick);
+    emit('grbl:job', { done: false, acked: j.acked, total: j.total, errors: j.errors, seconds: (Date.now() - j.started) / 1000 });
+  }, 500);
+  return { ok: true, total: lines.length };
+}
+
+// ---------------------------------------------------------------- IPC
+ipcMain.handle('data:load', () => forRenderer());
+ipcMain.handle('data:save', (_e, data) => saveFromRenderer(data));
+
+// ---- AI
+ipcMain.handle('ai:settings', () => AI.publicSettings(getStore()));
+ipcMain.handle('ai:configure', (_e, { provider, models, ollamaUrl }) => {
+  const ai = AI.keyStore(getStore());
+  if (provider) ai.provider = provider;
+  if (models) ai.models = { ...ai.models, ...models };
+  if (ollamaUrl !== undefined) ai.ollamaUrl = ollamaUrl;
+  saveData(store); return AI.publicSettings(store);
+});
+ipcMain.handle('ai:setKey', (_e, { provider, key }) => { AI.setKey(getStore(), provider, (key || '').trim()); saveData(store); return AI.publicSettings(store); });
+ipcMain.handle('ai:chat', async (_e, req) => { try { return { ok: true, text: await AI.chat(getStore(), req) }; } catch (e) { return { ok: false, error: e.message }; } });
+ipcMain.handle('ai:models', async (_e, provider) => { try { return { ok: true, models: await AI.listModels(getStore(), provider) }; } catch (e) { return { ok: false, error: e.message }; } });
+
+// ---- MCP: tool calls are answered by the renderer (it owns camera, job and confirmations)
+const pending = new Map();
+let reqId = 0;
+function askRenderer(tool, args) {
+  return new Promise(resolve => {
+    if (!win || win.isDestroyed()) return resolve({ error: 'LaserStudio window is closed' });
+    const id = ++reqId;
+    const timer = setTimeout(() => { pending.delete(id); resolve({ error: 'No answer from LaserStudio (timeout)' }); }, 10 * 60 * 1000);
+    pending.set(id, r => { clearTimeout(timer); resolve(r); });
+    win.webContents.send('mcp:request', { id, tool, args });
+  });
+}
+ipcMain.on('mcp:response', (_e, { id, result }) => { const f = pending.get(id); if (f) { pending.delete(id); f(result || {}); } });
+const mcp = createMcpServer({ askRenderer, emergencyStop: () => emergencyStop(), log: text => emit('grbl:console', { dir: 'in', text }) });
+ipcMain.handle('mcp:configure', async (_e, { enabled, port, token }) => {
+  const s = getStore().settings; s.mcp = { enabled, port, token }; saveData(store);
+  if (!enabled) { mcp.stop(); return { ok: true, running: false }; }
+  const r = await mcp.start({ port, token });
+  return { ...r, running: mcp.running() };
+});
+ipcMain.handle('serial:list', async () => (await SerialPort.list()).map(p => ({ path: p.path, name: p.friendlyName || p.manufacturer || '' })));
+ipcMain.handle('serial:connect', (_e, p) => connect(p));
+ipcMain.handle('serial:disconnect', () => disconnect());
+ipcMain.handle('grbl:send', (_e, line) => grbl.port ? enqueue(String(line).trim()) : { ok: false, reply: 'not connected', lines: [] });
+ipcMain.handle('grbl:realtime', (_e, b) => realtime(b));
+ipcMain.handle('grbl:stop', () => emergencyStop());
+ipcMain.handle('grbl:job', (_e, gcode) => startJob(gcode));
+ipcMain.handle('grbl:settings', async () => {
+  const r = await enqueue('$$');
+  const out = {};
+  for (const l of r.lines) { const m = l.match(/^\$(\d+)=([-\d.]+)/); if (m) out[m[1]] = Number(m[2]); }
+  return out;
+});
+ipcMain.handle('file:saveGcode', async (_e, { name, text }) => {
+  const r = await dialog.showSaveDialog(win, { defaultPath: name, filters: [{ name: 'G-code', extensions: ['nc', 'gcode'] }] });
+  if (r.canceled) return null;
+  fs.writeFileSync(r.filePath, text);
+  return r.filePath;
+});
+ipcMain.handle('file:openGcode', async () => {
+  const r = await dialog.showOpenDialog(win, { filters: [{ name: 'G-code', extensions: ['nc', 'gcode', 'gc', 'txt'] }] });
+  if (r.canceled) return null;
+  return { name: path.basename(r.filePaths[0]), text: fs.readFileSync(r.filePaths[0], 'utf8') };
+});
+ipcMain.handle('photo:import', (_e, src) => {
+  fs.mkdirSync(photoDir(), { recursive: true });
+  const dest = path.join(photoDir(), `${Date.now()}${path.extname(src).toLowerCase()}`);
+  fs.copyFileSync(src, dest);
+  return dest;
+});
+ipcMain.handle('shell:open', (_e, p) => shell.openPath(p));
+ipcMain.handle('data:folder', () => shell.openPath(app.getPath('userData')));
+
+// ---------------------------------------------------------------- window
+function createWindow() {
+  win = new BrowserWindow({
+    width: 1360, height: 860, minWidth: 1100, minHeight: 700,
+    backgroundColor: '#0d0f14', title: 'LaserStudio', icon: path.join(__dirname, 'src', 'icon.png'),
+    autoHideMenuBar: true,
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false },
+  });
+  win.loadFile(path.join(__dirname, 'src', 'index.html'));
+  win.webContents.on('console-message', (_e, level, message) => { if (level >= 2) console.error('[renderer]', message); });
+  // developer aid: LS_SHOT=out.png [LS_TAB=materials] → screenshot and quit
+  if (process.env.LS_SHOT) {
+    win.webContents.once('did-finish-load', () => setTimeout(async () => {
+      if (process.env.LS_TAB) await win.webContents.executeJavaScript(`document.querySelector('[data-tab=${process.env.LS_TAB}]').click()`);
+      if (process.env.LS_JS) await win.webContents.executeJavaScript(process.env.LS_JS);
+      setTimeout(async () => {
+        const img = await win.capturePage();
+        fs.writeFileSync(process.env.LS_SHOT, img.toPNG());
+        app.quit();
+      }, 900);
+    }, 1200));
+  }
+}
+
+app.whenReady().then(async () => {
+  createWindow();
+  const m = getStore().settings.mcp;
+  if (m && m.enabled) await mcp.start({ port: m.port, token: m.token });
+});
+app.on('before-quit', () => { if (grbl.job && !grbl.job.done) emergencyStop(); });
+app.on('window-all-closed', async () => { await disconnect(); app.quit(); });

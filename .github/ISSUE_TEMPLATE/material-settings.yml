@@ -1,0 +1,48 @@
+name: Material settings
+description: Share tested laser settings for a material, to add it to the LaserStudio library
+title: "[Material] "
+labels: ["material"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for sharing! Settings found with a test grid from the **Tests** tab are the most useful.
+        Grazie! / Danke!
+  - type: input
+    id: machine
+    attributes:
+      label: Machine and laser module
+      placeholder: "Sculpfun SF-A9, 40 W module set to 20 W"
+    validations:
+      required: true
+  - type: input
+    id: material
+    attributes:
+      label: Material (and thickness)
+      placeholder: "Plywood 3 mm"
+    validations:
+      required: true
+  - type: dropdown
+    id: operation
+    attributes:
+      label: Operation
+      options: [Engrave, Cut, Score / fold line, Other]
+    validations:
+      required: true
+  - type: input
+    id: settings
+    attributes:
+      label: Speed (mm/min) / power (%) / passes / line spacing
+      placeholder: "3000 / 40% / 1 / 0.1 mm"
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Result and notes
+      description: What worked, what did not (charring, flames, too pale…). Air assist? Focus?
+  - type: textarea
+    id: photo
+    attributes:
+      label: Photo of the test
+      description: Drag and drop the photo here.
