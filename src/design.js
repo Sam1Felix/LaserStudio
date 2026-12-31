@@ -48,7 +48,7 @@
   function redo() { if (!D.redo.length) return; D.undo.push(JSON.stringify(D.doc)); D.doc = JSON.parse(D.redo.pop()); D.sel = D.sel.filter(byId); changed(true); }
   let statTimer;
   function changed(full = true) {
-    D.dirty = true; requestDraw();
+    D.dirty = true; requestDraw(); if (window.LIVE) LIVE.clear('design');
     if (full) { renderProps(); renderLayers(); }
     clearTimeout(statTimer); statTimer = setTimeout(updateStats, 250);
   }
@@ -307,7 +307,7 @@
       }
     }
     out.push('M5 S0', 'G0 X0 Y0');
-    return { gcode: out.join('\n') + '\n', bounds: { minX: B.x0 - ox, maxX: B.x1 - ox, minY: oy - B.y1, maxY: oy - B.y0 }, w: B.w, h: B.h };
+    return { gcode: out.join('\n') + '\n', bounds: { minX: B.x0 - ox, maxX: B.x1 - ox, minY: oy - B.y1, maxY: oy - B.y0 }, w: B.w, h: B.h, center: { x: ox, y: oy } };
   }
 
   // ------------------------------------------------------------------ canvas & view
@@ -403,6 +403,7 @@
       const x = Math.min(d.X0, d.X), y = Math.min(d.Y0, d.Y), w = Math.abs(d.X - d.X0), h = Math.abs(d.Y - d.Y0);
       ctx.fillRect(x, y, w, h); ctx.strokeRect(x + .5, y + .5, w, h);
     }
+    LIVE.redraw();
   }
 
   function handles(o) {
@@ -879,7 +880,7 @@
   function build() { if (!lastBuild) lastBuild = buildGcode(); return lastBuild; }
 
   // ------------------------------------------------------------------ laser
-  async function frameIt() { const b = build(); if (!b) return; await doFrame(b.bounds, () => { D.framed = true; markSteps(); }); }
+  async function frameIt() { const b = build(); if (!b) return; await doFrame(b.bounds, () => { D.framed = true; markSteps(); }, 'design'); }
   async function start() {
     const b = build(); if (!b || !ready()) return;
     if (isRotary()) { toast(tr('ds.rotaryWarn'), 'bad'); return; }
@@ -898,7 +899,7 @@
       speed: main?.speed, power: main?.power, passes: main?.passes, size: `${b.w.toFixed(1)}×${b.h.toFixed(1)} mm`,
       profile: S.activeProfile || '', seconds: Math.round(j.seconds), completed: j.ok,
       notes: used.map(l => `${l.name}: ${l.speed}/${l.power}%×${l.passes}`).join(' · '),
-    }));
+    }), { origin: 'design', center: b.center });
   }
 
   // ------------------------------------------------------------------ files
@@ -992,6 +993,16 @@
     $('#dsFrame').onclick = frameIt;
     $('#dsStart').onclick = start;
     $('#dsSaveNc').onclick = saveNc;
+    $('#dsSim').onclick = () => { const b = build(); if (b) simulate(b.gcode, 'design', b.center); else if (LIVE.state?.kind === 'sim') LIVE.stopSim(); };
+    // live laser: design jobs sit on the design centre, Job-tab jobs on the image mirrored from the Job tab
+    LIVE.view('design', $('#dsLive'), st => {
+      let c = null;
+      if (st.origin === 'design') c = st.center || build()?.center;
+      else if (st.origin === 'job') { const o = D.doc.objects.find(o => o.link === 'job'); c = o ? { x: o.x, y: o.y } : { x: BED / 2, y: BED / 2 }; }
+      if (!c) return null;
+      const s = D.view.scale;
+      return { A: D.view.ox + c.x * s, B: D.view.oy + c.y * s, k: s };
+    }, { dim: true, plan: true, glow: true });
     $('#dsFonts').innerHTML = FONTS.map(f => `<option value="${f}">`).join('');
   }
   function zoomBy(k) {
@@ -999,10 +1010,10 @@
     D.view.scale = clamp(D.view.scale * k, 0.5, 80); D.view.ox = X - wx * D.view.scale; D.view.oy = Y - wy * D.view.scale; requestDraw(); renderZoom();
   }
 
-  let firstShow = true;
+  let firstShow = true, fitPending = false;
   window.DS = {
     init() { D.doc = newDoc(); D.activeLayer = 'L1'; wireUI(); renderTitle(); changed(); },
-    show() { requestAnimationFrame(() => { if (firstShow) { fit(); firstShow = false; } requestDraw(); markSteps(); }); },
+    show() { requestAnimationFrame(() => { if (fitPending) { fit(padBox(designBounds())); fitPending = false; firstShow = false; } else if (firstShow) { fit(); firstShow = false; } requestDraw(); markSteps(); }); },
     i18n() {
       if (!D.doc) return;
       // rename the untouched default layers in the new language
@@ -1011,6 +1022,23 @@
       renderTitle(); renderProps(); renderLayers(); updateStats(); requestDraw();
     },
     refreshMaterials() { renderLayers(); },
+    /** the Job tab image (loaded by hand or by the assistant) shown here as an object linked to it */
+    syncJobImage(p) {
+      let o = D.doc.objects.find(o => o.link === 'job');
+      const L = D.doc.layers.find(l => l.op === 'engrave') || D.doc.layers[0];
+      const fresh = !o;
+      if (fresh) {
+        snapshot();
+        o = { ...defaults('image'), layer: L.id, link: 'job', x: BED / 2, y: BED / 2 };
+        D.doc.objects.push(o);
+      } else if (o.src !== p.src) { o.x = BED / 2; o.y = BED / 2; }
+      Object.assign(o, { src: p.src, name: p.name, w: r2(p.w), h: r2(p.h), mode: p.mode, threshold: p.threshold, invert: !!p.invert, removeBg: !!p.removeBg, fx: p.mirror ? -1 : 1, fy: 1, rot: 0 });
+      // the engrave layer follows the Job settings while it holds only this image
+      if (p.layer && D.doc.objects.every(x => x === o || x.layer !== L.id)) Object.assign(L, p.layer);
+      if (!D.fileName) D.fileName = p.name;
+      D.framed = false; renderTitle(); changed();
+      if (fresh || o.src !== D.lastSyncSrc) { D.lastSyncSrc = o.src; fitPending = true; requestAnimationFrame(() => { if (canvas.getBoundingClientRect().width) { fit(padBox(designBounds())); fitPending = false; firstShow = false; } }); }
+    },
     // developer/test hook (used by LS_JS screenshots)
     _dev: () => ({ D, makeOutline, selected, addObject, defaults, refreshText, buildGcode, changed, fit, padBox, designBounds, vectorize, imgEls }),
   };

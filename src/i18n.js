@@ -1,6 +1,7 @@
 // Translations: Italiano · English · Deutsch
 const I18N = {
   it: {
+    'sim.btn': 'Simula', 'sim.hint': 'Guarda il laser disegnare il lavoro sullo schermo (la macchina non si muove)', 'sim.title': 'Simulazione', 'sim.stop': 'Chiudi',
     'tab.job': 'Lavoro', 'tab.materials': 'Materiali', 'tab.tests': 'Prove', 'tab.machine': 'Macchina', 'tab.log': 'Registro',
     openData: 'Apri cartella dati', connect: 'Connetti', disconnect: 'Disconnetti',
     'job.title': 'Nuovo lavoro', 'job.kind.image': 'Immagine', 'job.kind.cut': 'Taglio forma', 'job.kind.file': 'File G-code',
@@ -118,6 +119,7 @@ const I18N = {
     "mcp.askFrame": "L'assistente chiede di eseguire la <b>cornice a laser spento</b> intorno al lavoro. La testa si muoverà. Procedere?",
   },
   en: {
+    'sim.btn': 'Simulate', 'sim.hint': 'Watch the laser draw the job on screen (the machine does not move)', 'sim.title': 'Simulation', 'sim.stop': 'Close',
     'tab.job': 'Job', 'tab.materials': 'Materials', 'tab.tests': 'Tests', 'tab.machine': 'Machine', 'tab.log': 'Log',
     openData: 'Open data folder', connect: 'Connect', disconnect: 'Disconnect',
     'job.title': 'New job', 'job.kind.image': 'Image', 'job.kind.cut': 'Cut shape', 'job.kind.file': 'G-code file',
@@ -235,6 +237,7 @@ const I18N = {
     "mcp.askFrame": "The assistant asks to run the <b>laser-off frame</b> around the job. The head will move. Proceed?",
   },
   de: {
+    'sim.btn': 'Simulieren', 'sim.hint': 'Den Laser den Auftrag auf dem Bildschirm zeichnen sehen (die Maschine bewegt sich nicht)', 'sim.title': 'Simulation', 'sim.stop': 'Schließen',
     'tab.job': 'Auftrag', 'tab.materials': 'Materialien', 'tab.tests': 'Tests', 'tab.machine': 'Maschine', 'tab.log': 'Protokoll',
     openData: 'Datenordner öffnen', connect: 'Verbinden', disconnect: 'Trennen',
     'job.title': 'Neuer Auftrag', 'job.kind.image': 'Bild', 'job.kind.cut': 'Form schneiden', 'job.kind.file': 'G-Code-Datei',

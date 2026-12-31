@@ -53,6 +53,7 @@
         <div class="stage card">
           <div class="stage-head">
             <h2 data-i18n="job.title"></h2>
+            <button class="btn ghost sim-btn" id="btnSim" data-i18n-title="sim.hint"><span class="sim-ico">▶</span> <span data-i18n="sim.btn"></span></button>
             <div class="seg" id="jobKind">
               <button data-kind="image" class="active" data-i18n="job.kind.image"></button>
               <button data-kind="cut" data-i18n="job.kind.cut"></button>
@@ -61,6 +62,7 @@
           </div>
           <div class="drop" id="drop">
             <canvas id="stageCanvas"></canvas>
+            <canvas id="stageLive" class="live-canvas"></canvas>
             <div class="drop-hint" id="dropHint">
               <div class="drop-icon"><i data-icon="upload"></i></div>
               <div data-i18n="job.drop"></div>
@@ -186,8 +188,8 @@
               <button data-act="bed" data-i18n-title="ds.al.bed"><i data-icon="target"></i></button>
             </div>
           </div>
-          <div class="ds-wrap" id="dsWrap"><canvas id="dsCanvas"></canvas></div>
-          <div class="ds-status"><span id="dsFile"></span><span class="grow"></span><span id="dsCursor"></span><div class="ds-group ds-zoombar">
+          <div class="ds-wrap" id="dsWrap"><canvas id="dsCanvas"></canvas><canvas id="dsLive" class="live-canvas"></canvas></div>
+          <div class="ds-status"><span id="dsFile"></span><span class="grow"></span><span id="dsCursor"></span><button class="btn ghost sim-btn" id="dsSim" data-i18n-title="sim.hint"><span class="sim-ico">▶</span> <span data-i18n="sim.btn"></span></button><div class="ds-group ds-zoombar">
               <button data-act="snap" data-i18n-title="ds.snap"><i data-icon="grid"></i></button>
               <button data-act="zout" data-i18n-title="ds.zout"><i data-icon="zoomOut"></i></button>
               <span class="ds-zoom" id="dsZoom">100%</span>
@@ -414,12 +416,21 @@
 
   <!-- running job overlay -->
   <div class="run" id="runBox" hidden>
+    <canvas class="run-live" id="runLive"></canvas>
     <div class="run-ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" class="bg"/><circle cx="60" cy="60" r="52" class="fg" id="runRing"/></svg><b id="runPct">0%</b></div>
     <div class="run-info">
       <div class="run-title" id="runTitle"></div>
       <div class="run-sub" id="runSub"></div>
     </div>
     <button class="btn ghost" id="pauseBtn" data-i18n="run.pause"></button>
+  </div>
+
+  <!-- simulation bar -->
+  <div class="sim-bar" id="simBar" hidden>
+    <span class="sim-dot"></span><b data-i18n="sim.title"></b><span id="simPct">0%</span><span class="sim-time" id="simTime"></span>
+    <div class="seg small" id="simSpeed"><button data-m="1">1×</button><button data-m="10" class="active">10×</button><button data-m="50">50×</button><button data-m="200">200×</button></div>
+    <button class="btn ghost" id="simPause" data-i18n="run.pause"></button>
+    <button class="btn ghost" id="simStop" data-i18n="sim.stop"></button>
   </div>
 
   <!-- update banner -->
@@ -437,6 +448,7 @@
   <script src="tools-schema.js"></script>
   <script src="gcode.js"></script>
   <script src="image.js"></script>
+  <script src="live.js"></script>
   <script src="design.js"></script>
   <script src="app.js"></script>
   <script src="ai-ui.js"></script>

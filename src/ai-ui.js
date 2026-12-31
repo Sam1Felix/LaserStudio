@@ -454,6 +454,16 @@ async function onMcp({ id, tool, args, source }) {
         if (!targetInfo()) return reply({ error: 'Nothing prepared yet' });
         return reply({ image: previewImage(), text: targetSummary() });
       }
+      case 'simulate_job': {
+        const i = targetInfo(); if (!i) return reply({ error: 'Nothing prepared yet' });
+        if (i.kind !== 'job') return reply({ error: 'Simulation is available for Job/Design jobs, not for test grids' });
+        if (S.running) return reply({ error: 'A job is running on the machine' });
+        const m = clamp(Math.round(a.speed || 10), 1, 200); LIVE.speed = m;
+        $$('#simSpeed button').forEach(x => x.classList.toggle('active', +x.dataset.m === m));
+        LIVE.stopSim(); LIVE.simulate(i.gcode, { origin: 'job' });
+        showTab(S.job.kind === 'image' ? 'design' : 'job');
+        return reply({ text: `Simulation playing on screen at ${m}× (real job ~${Math.round(i.est)} s). The user can pause or close it from the bar at the bottom.` });
+      }
       case 'load_image': return reply(await toolLoadImage(a));
       case 'set_job_settings': return reply(await toolSetJob(a));
       case 'prepare_cut': return reply(await toolPrepareCut(a));

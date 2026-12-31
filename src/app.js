@@ -146,9 +146,11 @@ function ready(requireIdle = true) {
 }
 
 // ------------------------------------------------------------------ running jobs
-async function runGcode(gcode, title, onDone) {
+async function runGcode(gcode, title, onDone, live = { origin: 'job' }) {
   const r = await window.api.runJob(gcode);
   if (!r.ok) { toast(r.error, 'bad'); return false; }
+  LIVE.stopSim();
+  LIVE.job(gcode, live);
   S.running = { title, onDone, total: r.total, est: GC.estimate(gcode) };
   S.paused = false;
   $('#pauseBtn').textContent = t('run.pause');
@@ -161,6 +163,7 @@ async function runGcode(gcode, title, onDone) {
 }
 window.api.onJob(j => {
   if (!S.running) return;
+  LIVE.progress(j.acked);
   const pct = j.total ? j.acked / j.total : 0;
   $('#runPct').textContent = `${Math.floor(pct * 100)}%`;
   $('#runRing').style.strokeDashoffset = 326.7 * (1 - pct);
@@ -168,7 +171,8 @@ window.api.onJob(j => {
   $('#runSub').textContent = `${fmtTime(j.seconds)} · ${t('run.left')} ~${fmtTime(left)}`;
   if (j.done) {
     const r = S.running; S.running = null;
-    $('#runBox').hidden = true;
+    LIVE.end(j.ok);
+    setTimeout(() => { if (!S.running) $('#runBox').hidden = true; }, j.ok ? 2500 : 0);
     if (j.ok) toast(t('run.done', { t: fmtTime(j.seconds) }), 'ok');
     else toast(t('run.stopped', { r: j.reason }), 'bad');
     S.lastJob = { ok: j.ok, seconds: Math.round(j.seconds), reason: j.reason || '', title: r.title, errors: j.errors || 0, at: Date.now() };
@@ -197,13 +201,13 @@ function frameGcode(minX, minY, maxX, maxY) {
     'M5 S0', 'G0 X0 Y0'].join('\n') + '\n';
 }
 
-async function doFrame(b, after) {
+async function doFrame(b, after, origin = 'job') {
   if (!ready()) return false;
   if (!S.job.zeroSet) {
     const go = await confirmBox(t('frame.title'), t('frame.noZero'), t('frame.go'));
     if (!go) return false;
   }
-  return runGcode(frameGcode(b.minX, b.minY, b.maxX, b.maxY), t('frame.running'), j => { if (j.ok && after) after(); });
+  return runGcode(frameGcode(b.minX, b.minY, b.maxX, b.maxY), t('frame.running'), j => { if (j.ok && after) after(); }, { origin });
 }
 
 async function safetyCheck(summary) {
@@ -320,6 +324,7 @@ function regen() {
   const speed = num('#jSpeed', 1000), power = num('#jPower', 20), passes = Math.max(1, Math.round(num('#jPasses', 1)));
   let W = num('#jW', 50), H = num('#jH', 50);
   currentMask = null; currentGcode = ''; currentBounds = null;
+  LIVE.clear('job');
   if (k === 'image' && S.job.img) {
     const lpmm = selectedMaterial()?.lpmm || 10;
     const opts = { mode: S.job.mode, threshold: +$('#threshold').value, removeBg: $('#removeBg').checked, invert: $('#invert').checked };
@@ -335,6 +340,7 @@ function regen() {
     if (isRotary()) { m = IMG.rotaryTransform(currentMask); gw = H; gh = W; }
     currentGcode = GC.raster(m, { widthMm: gw, heightMm: gh, speed, power, passes, note: S.job.imgName });
     currentBounds = { minX: -gw / 2, minY: -gh / 2, maxX: gw / 2, maxY: gh / 2 };
+    syncDesign(W, H, opts);
   } else if (k === 'cut') {
     if (S.job.shape === 'circle') H = W;
     currentGcode = GC.cutShape({ shape: S.job.shape, widthMm: W, heightMm: H, speed, power, passes, radius: num('#cutRadius', 0) });
@@ -352,7 +358,9 @@ function regen() {
   markSteps();
 }
 
+let stageMap = null;
 function drawStage() {
+  stageMap = null;
   const c = stageCanvas, dpr = devicePixelRatio || 1;
   const rect = c.getBoundingClientRect();
   c.width = rect.width * dpr; c.height = rect.height * dpr;
@@ -418,10 +426,34 @@ function drawStage() {
   // origin marker (centre = zero)
   const ox = k === 'file' ? left + (0 - currentBounds.minX) * scale : cx;
   const oy = k === 'file' ? top + currentBounds.maxY * scale : cy;
+  stageMap = { A: ox, B: oy, k: scale };
+  LIVE.redraw();
   ctx.strokeStyle = '#3ddc97'; ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.moveTo(ox - 9, oy); ctx.lineTo(ox + 9, oy); ctx.moveTo(ox, oy - 9); ctx.lineTo(ox, oy + 9); ctx.stroke();
   ctx.beginPath(); ctx.arc(ox, oy, 4, 0, Math.PI * 2); ctx.stroke();
   ctx.textAlign = 'left'; ctx.font = '11px Segoe UI'; ctx.lineWidth = 3; ctx.strokeStyle = '#0b0d12'; ctx.strokeText(t('job.zeroMark'), ox + 8, oy + 18); ctx.fillStyle = '#3ddc97'; ctx.fillText(t('job.zeroMark'), ox + 8, oy + 18);
+}
+
+// the image of the Job tab (also when the assistant loads it) is mirrored in the Design tab
+let syncKey = '', syncSrc = '';
+function syncDesign(W, H, opts) {
+  if (!window.DS || !S.job.img) return;
+  const key = S.job.imgName + '|' + S.job.boxKey;
+  if (key !== syncKey) {
+    const b = S.job.box, c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(b.sw)); c.height = Math.max(1, Math.round(b.sh));
+    c.getContext('2d').drawImage(S.job.img, b.sx, b.sy, b.sw, b.sh, 0, 0, c.width, c.height);
+    syncSrc = c.toDataURL('image/png'); syncKey = key;
+  }
+  DS.syncJobImage({ src: syncSrc, name: S.job.imgName, w: W, h: H, ...opts, mirror: S.job.mirror,
+    layer: { speed: num('#jSpeed', 1000), power: num('#jPower', 20), passes: Math.max(1, Math.round(num('#jPasses', 1))), lpmm: selectedMaterial()?.lpmm || 10, materialId: $('#jobMaterial').value || '' } });
+}
+
+function simulate(gcode, origin, center) {
+  if (LIVE.state && LIVE.state.kind === 'sim') { LIVE.stopSim(); return; }
+  if (!gcode) return;
+  if (S.running) { toast(t('need.idle'), 'bad'); return; }
+  LIVE.simulate(gcode, { origin, center });
 }
 
 function markSteps() {
@@ -569,7 +601,7 @@ async function testAction(kind, act, fromAgent = false) {
   const d = testData(kind);
   if (!d.width || !isFinite(d.width)) { toast(t('test.invalid'), 'bad'); return false; }
   const b = { minX: -d.width / 2, minY: -d.height / 2, maxX: d.width / 2, maxY: d.height / 2 };
-  if (act === 'frame') return doFrame(b, () => { S.job.framed = true; });
+  if (act === 'frame') return doFrame(b, () => { S.job.framed = true; }, 'test');
   if (!ready()) return false;
   const summary = sumBox([[t('job.size'), `${d.width.toFixed(0)}×${d.height.toFixed(0)}`], [t('job.time'), `~${fmtTime(GC.estimate(d.gcode))}`], [t('prof.title'), esc(nm(profileById(S.activeProfile)?.name) || t('prof.unknown'))]]);
   if (!(await safetyCheck(summary))) return false;
@@ -579,7 +611,7 @@ async function testAction(kind, act, fromAgent = false) {
     speed: kind === 'engrave' ? $('#tgSpeeds').value : $('#tcSpeeds').value,
     power: kind === 'engrave' ? $('#tgPowers').value : num('#tcPower'), passes: kind === 'cut' ? num('#tcPasses', 1) : 1,
     size: `${d.width.toFixed(0)}×${d.height.toFixed(0)} mm`, profile: S.activeProfile || '', seconds: Math.round(j.seconds), completed: j.ok,
-  }, fromAgent));
+  }, fromAgent), { origin: 'test' });
 }
 
 // ------------------------------------------------------------------ MACHINE tab
@@ -625,7 +657,7 @@ async function calMove() {
   if (!isRotary()) return toast(t('cal.needRotary'), 'bad');
   const d = num('#calCmd', 40);
   if (!(await confirmBox(t('cal.title'), t('cal.moveConfirm', { d }), t('cal.move')))) return;
-  runGcode(`M5 S0\nG91\nG1 Y${d} F1000\nG90\n`, t('cal.title'));
+  runGcode(`M5 S0\nG91\nG1 Y${d} F1000\nG90\n`, t('cal.title'), null, { origin: 'cal' });
 }
 async function calApply() {
   if (!ready()) return;
@@ -756,6 +788,24 @@ function wire() {
   $('#btnZero').onclick = setZero;
   $('#btnFrame').onclick = () => currentBounds && doFrame(currentBounds, () => { S.job.framed = true; markSteps(); });
   $('#btnStart').onclick = startJob;
+  // live laser view + simulation
+  LIVE.view('job', $('#stageLive'), st => st.origin === 'job' ? stageMap : null, { dim: true, glow: true });
+  LIVE.view('run', $('#runLive'), (st, w, h) => LIVE.fitMap(st, w, h, 8), { plan: true, small: true, accept: st => st.kind === 'job' });
+  $('#btnSim').onclick = () => simulate(currentGcode, 'job');
+  $$('#simSpeed button').forEach(b => b.onclick = () => { LIVE.speed = +b.dataset.m; $$('#simSpeed button').forEach(x => x.classList.toggle('active', x === b)); });
+  $('#simPause').onclick = () => LIVE.pauseSim();
+  $('#simStop').onclick = () => LIVE.stopSim();
+  LIVE.onSim = st => {
+    const on = !!(st && st.kind === 'sim');
+    $('#simBar').hidden = !on;
+    $$('.sim-btn').forEach(b => { b.classList.toggle('on', on); b.querySelector('.sim-ico').textContent = on ? '■' : '▶'; });
+    if (!on) return;
+    const pct = st.total ? st.t / st.total : 1;
+    $('#simPct').textContent = `${Math.floor(pct * 100)}%`;
+    $('#simTime').textContent = `${fmtTime(st.t)} / ${fmtTime(st.total)}`;
+    $('#simPause').textContent = st.paused ? t('run.resume') : t('run.pause');
+    $('#simPause').disabled = st.finished;
+  };
   $('#btnSave').onclick = async () => {
     if (!currentGcode) return;
     const base = (S.job.kind === 'image' ? S.job.imgName.replace(/\.\w+$/, '') : S.job.kind) || 'laserstudio';

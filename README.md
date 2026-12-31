@@ -69,6 +69,7 @@ LaserStudio è un programma per Windows che comanda il laser direttamente dalla 
 - **Prove**: griglie di incisione e prove di taglio in pochi minuti, per trovare le impostazioni giuste su un materiale nuovo.
 - **Macchina**: movimento manuale, homing, profili *Piano* e *Rotativo a rulli* applicati e **verificati** sulla macchina, taratura guidata del rotativo, console GRBL.
 - **Registro**: ogni lavoro salvato con impostazioni, risultato e foto.
+- **Laser dal vivo e simulazione (nuovo in v1.3)**: mentre il laser lavora, un puntatore rosso segue la testa sullo schermo e la parte già incisa si accende, nella scheda Lavoro, in Disegno e in una finestrina sempre visibile (anche dalla chat AI). Il pulsante **▶ Simula** mostra tutto il lavoro disegnato dal laser **senza muovere la macchina** (1×–200×). Il logo caricato nella scheda Lavoro, anche dall'assistente, compare da solo in Disegno.
 - **Sicurezza**: lista di controllo prima di ogni accensione del laser (occhiali, fuoco, presenza, estintore/spruzzino), pulsante STOP sempre visibile, tasto Esc per fermare.
 - **Assistente AI che lavora (nuovo in v1.2)**: gli chiedi il lavoro a parole, per esempio *«incidi questo logo largo 5 cm a specchio sul plexiglass e poi taglia un biglietto 85×55 con angoli arrotondati»*, e lui lo esegue come un operatore: guarda materiali e registro, prepara una griglia di prova se il materiale è nuovo, carica il logo (anche SVG, anche allegato in chat), controlla l'anteprima, imposta lo zero, fa la cornice a laser spento, avvia il laser, aspetta la fine, guarda la foto del risultato e lo scrive nel registro. **Ogni movimento e ogni accensione li confermi tu nell'app**; lo STOP funziona sempre. Funziona con Claude, OpenAI, Gemini o Ollama (locale). Le chiavi API restano cifrate sul PC.
 - **Server MCP locale**: un assistente AI esterno (Claude Code, Claude Desktop…) usa gli stessi strumenti dell'assistente integrato, con le stesse conferme nell'app.
@@ -90,6 +91,7 @@ LaserStudio is a Windows app that drives your laser directly over USB, without c
 - **Tests**: engrave grids and cut tests in a few minutes, to dial in a new material.
 - **Machine**: jogging, homing, *Flatbed* and *Roller rotary* profiles written to the controller and **read back to verify**, guided rotary calibration, GRBL console.
 - **Log**: every job saved with settings, result and photo.
+- **Live laser view and simulation (new in v1.3)**: while the laser runs, a red pointer follows the head on screen and the burned part lights up, in the Job tab, in Design and in a small window that stays visible (also from the AI chat). The **▶ Simulate** button plays the whole job on screen **without moving the machine** (1×–200×). A logo loaded in the Job tab, also by the assistant, shows up in Design too.
 - **Safety**: checklist before every laser start (goggles, focus, presence, fire control), STOP button always visible, Esc key to stop.
 - **An AI assistant that does the work (new in v1.2)**: ask for the job in plain words, e.g. *“engrave this logo 5 cm wide, mirrored, on the acrylic, then cut an 85×55 card with rounded corners”*, and it runs it like an operator: checks your materials and log, prepares a test grid for a new material, loads the logo (SVG too, or attached in the chat), checks the preview, sets the zero, runs the laser-off frame, starts the laser, waits for the end, looks at the photo of the result and records it in the log. **You confirm every move and every laser start in the app**; STOP always works. Works with Claude, OpenAI, Gemini or Ollama (local). API keys stay encrypted on your PC.
 - **Local MCP server**: an external AI assistant (Claude Code, Claude Desktop…) uses the same tools as the built-in one, with the same confirmations in the app.
@@ -111,6 +113,7 @@ LaserStudio ist eine Windows-App, die deinen Laser direkt über USB steuert, ohn
 - **Tests**: Gravurraster und Schnitttests in wenigen Minuten.
 - **Maschine**: Verfahren, Referenzfahrt, Profile *Flachbett* und *Rollen-Rotation*, die geschrieben und **zur Kontrolle zurückgelesen** werden, geführte Rotationskalibrierung, GRBL-Konsole.
 - **Protokoll**: jeder Auftrag mit Einstellungen, Ergebnis und Foto.
+- **Live-Laseransicht und Simulation (neu in v1.3)**: während der Laser arbeitet, folgt ein roter Zeiger dem Kopf auf dem Bildschirm und der gravierte Teil leuchtet auf, im Tab Auftrag, im Design und in einem kleinen Fenster, das immer sichtbar bleibt (auch im KI-Chat). Der Knopf **▶ Simulieren** zeigt den ganzen Auftrag **ohne die Maschine zu bewegen** (1×–200×). Ein im Tab Auftrag geladenes Logo, auch vom Assistenten, erscheint auch im Design.
 - **Sicherheit**: Checkliste vor jedem Laserstart, STOP-Knopf immer sichtbar, Esc zum Anhalten.
 - **KI-Assistent, der die Arbeit macht (neu in v1.2)**: du beschreibst den Auftrag in Worten, z. B. *„graviere dieses Logo 5 cm breit gespiegelt auf das Acryl und schneide dann eine Karte 85×55 mit runden Ecken“*, und er führt ihn wie ein Bediener aus: Materialien und Protokoll prüfen, Testraster für neues Material, Logo laden (auch SVG oder im Chat angehängt), Vorschau prüfen, Nullpunkt setzen, Rahmen mit Laser aus, Laser starten, auf das Ende warten, das Foto des Ergebnisses ansehen und ins Protokoll schreiben. **Jede Bewegung und jeden Laserstart bestätigst du in der App**; STOP funktioniert immer. Mit Claude, OpenAI, Gemini oder Ollama (lokal). API-Schlüssel bleiben verschlüsselt auf dem PC.
 - **Lokaler MCP-Server**: ein externer KI-Assistent (Claude Code, Claude Desktop…) nutzt dieselben Werkzeuge wie der eingebaute, mit denselben Bestätigungen in der App.
@@ -159,7 +162,7 @@ The MCP server exposes the same tools as the built-in agent (defined once in `sr
 
 | Kind | Tools |
 |---|---|
-| Read | `get_status`, `camera_snapshot`, `list_materials`, `get_log`, `list_files`, `read_text_file`, `preview_job`, `wait_for_job` |
+| Read | `get_status`, `camera_snapshot`, `list_materials`, `get_log`, `list_files`, `read_text_file`, `preview_job`, `simulate_job`, `wait_for_job` |
 | Prepare (no motion) | `load_image` (PNG/JPG/SVG, modes dark/light/colour, mirror), `set_job_settings`, `prepare_cut` (rect with rounded corners, circle), `prepare_test_grid`, `prepare_cut_test`, `save_gcode`, `save_text_file`, `log_result`, `save_material` |
 | Machine (user confirms in the app) | `set_zero`, `jog`, `go_to_zero`, `unlock_alarm`, `request_frame`, `request_start`, `stop` (always allowed, no confirmation) |
 

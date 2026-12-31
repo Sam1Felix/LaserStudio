@@ -34,6 +34,9 @@
     { name: 'preview_job', kind: 'read',
       description: 'Picture of the job exactly as it will be burned (orange = laser on), with size and estimated time. Check it after preparing a job, before asking the user to frame.',
       input_schema: obj() },
+    { name: 'simulate_job', kind: 'read',
+      description: 'Play the prepared job on the user\'s screen: a red laser pointer draws it line by line, like on the machine (the machine does NOT move). Use it to show the user how the job will be made. speed: times faster than real (default 10).',
+      input_schema: obj({ speed: { type: 'number', description: 'Playback speed ×, 1–200' } }) },
 
     // ------------------------------------------------------------ prepare (no motion)
     { name: 'load_image', kind: 'prepare',

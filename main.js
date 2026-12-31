@@ -440,6 +440,8 @@ function createWindow() {
   });
   win.loadFile(path.join(__dirname, 'src', 'index.html'));
   win.webContents.on('console-message', (_e, level, message) => { if (level >= 2) console.error('[renderer]', message); });
+  // developer aid: LS_JS without LS_SHOT → run it once the page is loaded (demos)
+  if (process.env.LS_JS && !process.env.LS_SHOT) win.webContents.once('did-finish-load', () => setTimeout(() => win.webContents.executeJavaScript(process.env.LS_JS).catch(() => {}), 1200));
   // developer aid: LS_SHOT=out.png [LS_TAB=materials] → screenshot and quit
   if (process.env.LS_SHOT) {
     win.webContents.once('did-finish-load', () => setTimeout(async () => {
