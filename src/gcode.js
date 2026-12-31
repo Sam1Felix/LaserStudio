@@ -51,6 +51,17 @@ function rectPath(cx, cy, w, h) {
   const x0 = cx - w / 2, x1 = cx + w / 2, y0 = cy - h / 2, y1 = cy + h / 2;
   return { start: [x0, y0], moves: [[x1, y0], [x1, y1], [x0, y1], [x0, y0]] };
 }
+/** Rectangle with rounded corners (r mm), counter-clockwise from the bottom edge. */
+function roundRectPath(cx, cy, w, h, r) {
+  r = Math.max(0, Math.min(r, w / 2, h / 2));
+  if (!r) return rectPath(cx, cy, w, h);
+  const x0 = cx - w / 2 + r, x1 = cx + w / 2 - r, y0 = cy - h / 2 + r, y1 = cy + h / 2 - r;
+  const n = Math.max(6, Math.ceil(Math.PI * r / 2 / 0.3));
+  const pts = [];
+  const arc = (ax, ay, a0) => { for (let i = 0; i <= n; i++) { const a = (a0 + 90 * i / n) * Math.PI / 180; pts.push([ax + r * Math.cos(a), ay + r * Math.sin(a)]); } };
+  arc(x1, y0, -90); arc(x1, y1, 0); arc(x0, y1, 90); arc(x0, y0, 180);
+  return { start: [x0, cy - h / 2], moves: pts.concat([[x0, cy - h / 2]]) };
+}
 function circlePath(cx, cy, d) {
   const r = d / 2, n = Math.max(24, Math.ceil(Math.PI * d / 0.5));
   const pts = [];
@@ -68,9 +79,9 @@ function cutPath(path, speed, power, passes) {
 }
 
 /** Simple cut shape centred on the origin. */
-function cutShape({ shape, widthMm, heightMm, speed, power, passes = 1 }) {
-  const path = shape === 'circle' ? circlePath(0, 0, widthMm) : rectPath(0, 0, widthMm, heightMm);
-  return header(`cut ${shape} ${f2(widthMm)}x${f2(shape === 'circle' ? widthMm : heightMm)} mm F${speed} ${power}% x${passes}`)
+function cutShape({ shape, widthMm, heightMm, speed, power, passes = 1, radius = 0 }) {
+  const path = shape === 'circle' ? circlePath(0, 0, widthMm) : roundRectPath(0, 0, widthMm, heightMm, radius);
+  return header(`cut ${shape} ${f2(widthMm)}x${f2(shape === 'circle' ? widthMm : heightMm)} mm${radius && shape !== 'circle' ? ` R${radius}` : ''} F${speed} ${power}% x${passes}`)
     .concat(cutPath(path, speed, power, passes)).concat(footer()).join('\n') + '\n';
 }
 

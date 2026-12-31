@@ -10,7 +10,7 @@
   <aside class="sidebar">
     <div class="brand">
       <div class="brand-mark"><span></span></div>
-      <div><div class="brand-name">LaserStudio</div><div class="brand-ver">v1.1</div></div>
+      <div><div class="brand-name">LaserStudio</div><div class="brand-ver" id="brandVer">v1.2</div></div>
     </div>
     <nav id="nav">
       <button data-tab="job" class="active"><svg viewBox="0 0 24 24"><path d="M4 20h16M12 3v10m0 0 4-4m-4 4-4-4"/></svg><span data-i18n="tab.job"></span></button>
@@ -29,7 +29,7 @@
         <option value="de">Deutsch</option>
       </select>
       <button class="link" id="openData" data-i18n="openData"></button>
-      <button class="credit" id="aboutBtn"><span>LaserStudio v1.1</span><b>by Lowegate Studio</b></button>
+      <button class="credit" id="aboutBtn"><span id="creditVer">LaserStudio v1.2</span><b>by Lowegate Studio</b></button>
     </div>
   </aside>
 
@@ -65,7 +65,7 @@
               <div class="drop-icon"><i data-icon="upload"></i></div>
               <div data-i18n="job.drop"></div>
               <button class="btn ghost" id="pickImage" data-i18n="job.pick"></button>
-              <input type="file" id="imageInput" accept="image/*" hidden />
+              <input type="file" id="imageInput" accept="image/*,.svg" hidden />
             </div>
           </div>
           <div class="stage-foot">
@@ -93,10 +93,12 @@
             <div class="seg small" id="imgMode">
               <button data-mode="dark" class="active" data-i18n="img.dark"></button>
               <button data-mode="light" data-i18n="img.light"></button>
+              <button data-mode="color" data-i18n="img.color"></button>
             </div>
             <label class="slider"><span data-i18n="img.threshold"></span><input type="range" id="threshold" min="1" max="254" value="128" /><b id="thresholdVal">128</b></label>
             <label class="check"><input type="checkbox" id="removeBg" /><span data-i18n="img.removeBg"></span></label>
             <label class="check"><input type="checkbox" id="invert" /><span data-i18n="img.invert"></span></label>
+            <label class="check"><input type="checkbox" id="mirror" /><span data-i18n="img.mirror"></span></label>
           </div>
 
           <div class="card" id="cutCard" hidden>
@@ -105,6 +107,7 @@
               <button data-shape="rect" class="active" data-i18n="cut.rect"></button>
               <button data-shape="circle" data-i18n="cut.circle"></button>
             </div>
+            <label id="radiusRow"><span data-i18n="cut.radius"></span><input type="number" id="cutRadius" min="0" max="100" step="0.5" value="0" /><em>mm</em></label>
           </div>
 
           <div class="card" id="fileCard" hidden>
@@ -328,8 +331,15 @@
           </div>
           <div class="chat" id="chat"></div>
           <form id="chatForm">
-            <label class="check attach"><input type="checkbox" id="chatPhoto" /><i data-icon="camera"></i><span data-i18n="ai.attach"></span></label>
-            <div class="chat-input"><textarea id="chatInput" rows="2"></textarea><button class="btn" id="chatSend"><i data-icon="send"></i> <span data-i18n="ai.send"></span></button></div>
+            <div class="attach-row">
+              <label class="check attach"><input type="checkbox" id="chatPhoto" /><i data-icon="camera"></i><span data-i18n="ai.attach"></span></label>
+              <button type="button" class="link attach-file" id="chatFileBtn"><i data-icon="upload"></i> <span data-i18n="ai.attachFile"></span></button>
+              <input type="file" id="chatFile" accept="image/*,.svg" hidden />
+              <span class="chip" id="chatChip" hidden><span id="chatChipName"></span><button type="button" id="chatChipX" aria-label="x">×</button></span>
+            </div>
+            <div class="chat-input"><textarea id="chatInput" rows="2"></textarea>
+              <button type="button" class="btn ghost" id="chatStop" hidden><i data-icon="ban"></i> <span data-i18n="ai.stop"></span></button>
+              <button class="btn" id="chatSend"><i data-icon="send"></i> <span data-i18n="ai.send"></span></button></div>
           </form>
         </div>
         <div class="card cam-card">
@@ -383,6 +393,21 @@
           <pre class="code" id="mcpCmd"></pre>
           <p class="hint" data-i18n="mcp.hint"></p>
         </div>
+
+        <div class="card">
+          <h3 data-i18n="ws.title"></h3>
+          <div class="mat-note" id="wsPath"></div>
+          <div class="btn-row"><button class="btn ghost" id="wsChoose" data-i18n="ws.choose"></button><button class="btn ghost" id="wsOpen" data-i18n="ws.open"></button></div>
+          <p class="hint" data-i18n="ws.hint"></p>
+        </div>
+
+        <div class="card">
+          <h3 data-i18n="upd.title"></h3>
+          <label class="check"><input type="checkbox" id="updEnabled" /><span data-i18n="upd.enable"></span></label>
+          <div class="mat-note" id="updState"></div>
+          <div class="btn-row"><button class="btn ghost" id="updCheck" data-i18n="upd.check"></button></div>
+          <p class="hint" data-i18n="upd.hint"></p>
+        </div>
       </div>
     </section>
   </main>
@@ -397,11 +422,19 @@
     <button class="btn ghost" id="pauseBtn" data-i18n="run.pause"></button>
   </div>
 
+  <!-- update banner -->
+  <div class="upd-banner" id="updBanner" hidden>
+    <span id="updText"></span>
+    <button class="btn" id="updAction"></button>
+    <button class="link" id="updLater" data-i18n="upd.later"></button>
+  </div>
+
   <dialog id="modal"><form method="dialog" id="modalForm"></form></dialog>
   <div class="toast" id="toast"></div>
 
   <script src="icons.js"></script>
   <script src="i18n.js"></script>
+  <script src="tools-schema.js"></script>
   <script src="gcode.js"></script>
   <script src="image.js"></script>
   <script src="design.js"></script>

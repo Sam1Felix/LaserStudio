@@ -1,31 +1,24 @@
 // LaserStudio — local MCP server (Streamable HTTP transport, JSON responses).
 // Lets an AI assistant (Claude Code, Claude Desktop, any MCP client) see the camera and the
-// machine state. Anything that moves the machine or fires the laser is NOT executed directly:
+// machine state, prepare jobs and run them. Anything that moves the machine or fires the laser is NOT executed directly:
 // the request is shown in the app and the user must confirm it there.
 const http = require('http');
 const crypto = require('crypto');
 
-const TOOLS = [
-  { name: 'get_status', description: 'Machine connection, state (Idle/Run/Alarm…), work position, active profile (flatbed or rotary) and current job summary.', inputSchema: { type: 'object', properties: {} } },
-  { name: 'camera_snapshot', description: 'Take a photo with the camera configured in LaserStudio (work area or finished piece). Returns a JPEG image.', inputSchema: { type: 'object', properties: {} } },
-  { name: 'list_materials', description: 'Material library: proven speed/power/passes per material and operation, with notes.', inputSchema: { type: 'object', properties: {} } },
-  { name: 'get_log', description: 'Recent jobs and tests with settings, result rating and notes.', inputSchema: { type: 'object', properties: { limit: { type: 'number', description: 'Max entries (default 10)' } } } },
-  { name: 'set_job_settings', description: 'Fill the Job tab fields (does not move or fire anything). Any field may be omitted.', inputSchema: { type: 'object', properties: { material_id: { type: 'string' }, speed: { type: 'number', description: 'mm/min' }, power: { type: 'number', description: 'percent 0-100' }, passes: { type: 'number' }, width_mm: { type: 'number' }, height_mm: { type: 'number' } } } },
-  { name: 'request_frame', description: 'Ask the user to run the laser-OFF frame around the current job. The user must confirm in the app.', inputSchema: { type: 'object', properties: {} } },
-  { name: 'request_start', description: 'Ask the user to start the current job (laser ON). The app shows its safety checklist; nothing happens unless the user confirms.', inputSchema: { type: 'object', properties: {} } },
-  { name: 'stop', description: 'Emergency stop: feed hold, soft reset, laser off. Always allowed.', inputSchema: { type: 'object', properties: {} } },
-];
+const { AGENT_TOOLS } = require('./src/tools-schema.js');
+// same tools as the built-in agent; MCP calls them inputSchema
+const TOOLS = AGENT_TOOLS.map(t => ({ name: t.name, description: t.description + (t.kind === 'machine' && t.name !== 'stop' ? ' (The user confirms in LaserStudio.)' : ''), inputSchema: t.input_schema }));
 
-function createMcpServer({ askRenderer, emergencyStop, log }) {
+function createMcpServer({ exec, version, log }) {
   let server = null, token = '', port = 0;
 
   async function callTool(name, args) {
-    if (name === 'stop') { emergencyStop(); return [{ type: 'text', text: 'STOP sent: machine halted, laser off.' }]; }
     if (!TOOLS.some(t => t.name === name)) throw Object.assign(new Error(`Unknown tool ${name}`), { code: -32602 });
-    const r = await askRenderer(name, args || {});
+    const r = await exec(name, args || {}, 'mcp');
     if (r.error) return { isError: true, content: [{ type: 'text', text: r.error }] };
-    if (r.image) return [{ type: 'image', data: r.image, mimeType: 'image/jpeg' }, ...(r.text ? [{ type: 'text', text: r.text }] : [])];
-    return [{ type: 'text', text: typeof r.text === 'string' ? r.text : JSON.stringify(r.data, null, 2) }];
+    const text = r.text || (r.data !== undefined ? JSON.stringify(r.data, null, 2) : 'OK');
+    if (r.image) return [{ type: 'image', data: r.image, mimeType: 'image/jpeg' }, { type: 'text', text }];
+    return [{ type: 'text', text }];
   }
 
   async function handle(msg) {
@@ -38,7 +31,7 @@ function createMcpServer({ askRenderer, emergencyStop, log }) {
           return ok({
             protocolVersion: params?.protocolVersion || '2025-06-18',
             capabilities: { tools: {} },
-            serverInfo: { name: 'laserstudio', version: '1.1.0' },
+            serverInfo: { name: 'laserstudio', version },
             instructions: 'Tools for a GRBL laser engraver driven by LaserStudio. Moving or firing always needs the user to confirm in the app; never claim a job ran unless the tool result says so.',
           });
         case 'ping': return ok({});

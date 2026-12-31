@@ -10,7 +10,10 @@ const S = {
   status: null,
   activeProfile: null,       // id of profile detected/applied
   machineSettings: {},
-  job: { kind: 'image', img: null, imgName: '', file: null, shape: 'rect', mode: 'dark', zeroSet: false, framed: false },
+  job: { kind: 'image', img: null, imgName: '', file: null, shape: 'rect', mode: 'dark', mirror: false, zeroSet: false, framed: false },
+  agentTarget: 'job',       // what the assistant prepared last: 'job' | 'test-engrave' | 'test-cut'
+  lastJob: null,            // outcome of the last finished job {ok, seconds, reason, title}
+  jobWaiters: [],
   running: null,             // {title, onDone}
   paused: false,
   jogStep: 10,
@@ -168,6 +171,8 @@ window.api.onJob(j => {
     $('#runBox').hidden = true;
     if (j.ok) toast(t('run.done', { t: fmtTime(j.seconds) }), 'ok');
     else toast(t('run.stopped', { r: j.reason }), 'bad');
+    S.lastJob = { ok: j.ok, seconds: Math.round(j.seconds), reason: j.reason || '', title: r.title, errors: j.errors || 0, at: Date.now() };
+    S.jobWaiters.splice(0).forEach(f => f(S.lastJob));
     if (r.onDone) r.onDone(j);
   }
 });
@@ -250,6 +255,15 @@ async function askResult(entry) {
   toast(t('res.saved'), 'ok');
 }
 
+/** After a job: the user rates it, or (job started by the assistant) the entry is saved now
+ *  and the assistant completes it with log_result. */
+async function finishLog(entry, fromAgent) {
+  if (!fromAgent) return askResult(entry);
+  entry.byAgent = true;
+  S.data.log.unshift(entry);
+  await save(); renderLog();
+}
+
 // ------------------------------------------------------------------ JOB tab
 const stageCanvas = $('#stageCanvas');
 let currentMask = null, currentGcode = '', currentBounds = null, regenTimer;
@@ -277,6 +291,7 @@ function applyMaterial() {
 
 function setKind(kind) {
   S.job.kind = kind;
+  S.agentTarget = 'job';
   $$('#jobKind button').forEach(b => b.classList.toggle('active', b.dataset.kind === kind));
   $('#imgCard').hidden = kind !== 'image';
   $('#cutCard').hidden = kind !== 'cut';
@@ -315,13 +330,14 @@ function regen() {
       if ($('#lockRatio').checked) { H = Math.round(W * S.job.box.sh / S.job.box.sw * 10) / 10; $('#jH').value = H; }
     }
     currentMask = IMG.makeCroppedMask(S.job.img, W * lpmm, H * lpmm, opts, S.job.box);
+    if (S.job.mirror) currentMask = IMG.mirrorMask(currentMask);
     let m = currentMask, gw = W, gh = H;
     if (isRotary()) { m = IMG.rotaryTransform(currentMask); gw = H; gh = W; }
     currentGcode = GC.raster(m, { widthMm: gw, heightMm: gh, speed, power, passes, note: S.job.imgName });
     currentBounds = { minX: -gw / 2, minY: -gh / 2, maxX: gw / 2, maxY: gh / 2 };
   } else if (k === 'cut') {
     if (S.job.shape === 'circle') H = W;
-    currentGcode = GC.cutShape({ shape: S.job.shape, widthMm: W, heightMm: H, speed, power, passes });
+    currentGcode = GC.cutShape({ shape: S.job.shape, widthMm: W, heightMm: H, speed, power, passes, radius: num('#cutRadius', 0) });
     currentBounds = { minX: -W / 2, minY: -H / 2, maxX: W / 2, maxY: H / 2 };
   } else if (k === 'file' && S.job.file) {
     currentGcode = S.job.file.text;
@@ -368,7 +384,8 @@ function drawStage() {
   } else if (k === 'cut') {
     ctx.strokeStyle = '#ff7a3d'; ctx.lineWidth = 2; ctx.shadowColor = '#ff7a3d'; ctx.shadowBlur = 12;
     ctx.beginPath();
-    if (S.job.shape === 'circle') ctx.arc(cx, cy, W * scale / 2, 0, Math.PI * 2); else ctx.rect(left, top, W * scale, H * scale);
+    if (S.job.shape === 'circle') ctx.arc(cx, cy, W * scale / 2, 0, Math.PI * 2);
+    else ctx.roundRect(left, top, W * scale, H * scale, Math.min(num('#cutRadius', 0), W / 2, H / 2) * scale);
     ctx.stroke();
   } else if (k === 'file' && currentGcode) {
     ctx.strokeStyle = '#ff7a3dcc'; ctx.lineWidth = 1;
@@ -414,9 +431,9 @@ function markSteps() {
   $('#btnFrame').disabled = !has; $('#btnStart').disabled = !has; $('#btnSave').disabled = !has;
 }
 
-async function startJob() {
+async function startJob(fromAgent = false) {
   if (!currentGcode || !ready()) return false;
-  if (!S.job.framed) {
+  if (!S.job.framed && !fromAgent) {
     const go = await confirmBox(t('safe.title'), t('safe.noFrame'), t('safe.anyway'), 'ghost');
     if (!go) return false;
   }
@@ -431,12 +448,11 @@ async function startJob() {
   ]);
   if (!(await safetyCheck(summary))) return false;
   const title = S.job.kind === 'image' ? S.job.imgName : S.job.kind === 'cut' ? t('cut.' + S.job.shape) : S.job.file?.name;
-  runGcode(currentGcode, title, j => askResult({
+  return runGcode(currentGcode, title, j => finishLog({
     date: new Date().toISOString(), kind: S.job.kind, title, materialId: m?.id || '', materialName: m ? nm(m.name) : '',
     speed, power, passes, size: `${(b.maxX - b.minX).toFixed(1)}×${(b.maxY - b.minY).toFixed(1)} mm`,
     profile: S.activeProfile || '', seconds: Math.round(j.seconds), completed: j.ok,
-  }));
-  return true;
+  }, fromAgent));
 }
 
 // ------------------------------------------------------------------ MATERIALS tab
@@ -549,21 +565,21 @@ function drawTest(kind) {
     });
   }
 }
-async function testAction(kind, act) {
+async function testAction(kind, act, fromAgent = false) {
   const d = testData(kind);
-  if (!d.width || !isFinite(d.width)) return toast(t('test.invalid'), 'bad');
+  if (!d.width || !isFinite(d.width)) { toast(t('test.invalid'), 'bad'); return false; }
   const b = { minX: -d.width / 2, minY: -d.height / 2, maxX: d.width / 2, maxY: d.height / 2 };
   if (act === 'frame') return doFrame(b, () => { S.job.framed = true; });
-  if (!ready()) return;
+  if (!ready()) return false;
   const summary = sumBox([[t('job.size'), `${d.width.toFixed(0)}×${d.height.toFixed(0)}`], [t('job.time'), `~${fmtTime(GC.estimate(d.gcode))}`], [t('prof.title'), esc(nm(profileById(S.activeProfile)?.name) || t('prof.unknown'))]]);
-  if (!(await safetyCheck(summary))) return;
+  if (!(await safetyCheck(summary))) return false;
   const title = kind === 'engrave' ? t('test.engrave') : t('test.cut');
-  runGcode(d.gcode, title, j => askResult({
+  return runGcode(d.gcode, title, j => finishLog({
     date: new Date().toISOString(), kind: 'test-' + kind, title, materialId: '', materialName: '',
     speed: kind === 'engrave' ? $('#tgSpeeds').value : $('#tcSpeeds').value,
     power: kind === 'engrave' ? $('#tgPowers').value : num('#tcPower'), passes: kind === 'cut' ? num('#tcPasses', 1) : 1,
     size: `${d.width.toFixed(0)}×${d.height.toFixed(0)} mm`, profile: S.activeProfile || '', seconds: Math.round(j.seconds), completed: j.ok,
-  }));
+  }, fromAgent));
 }
 
 // ------------------------------------------------------------------ MACHINE tab
@@ -700,7 +716,7 @@ function wire() {
   $$('#nav button').forEach(b => b.onclick = () => showTab(b.dataset.tab));
   $('#lang').onchange = e => { S.lang = e.target.value; S.data.settings.lang = S.lang; save(); applyI18n(); };
   $('#openData').onclick = () => window.api.openDataFolder();
-  $('#aboutBtn').onclick = () => modal({ title: `<img src="icon.png" class="about-logo" />LaserStudio v1.1`, body: `<p>${t('about.body')}</p>`, buttons: [{ id: 'ok', label: t('ok') }] });
+  $('#aboutBtn').onclick = async () => modal({ title: `<img src="icon.png" class="about-logo" />LaserStudio v${await window.api.appVersion()}`, body: `<p>${t('about.body')}</p>`, buttons: [{ id: 'ok', label: t('ok') }] });
   $('#refreshPorts').onclick = refreshPorts;
   $('#connectBtn').onclick = toggleConnect;
 
@@ -710,10 +726,13 @@ function wire() {
     S.job.mode = b.dataset.mode; $$('#imgMode button').forEach(x => x.classList.toggle('active', x === b)); updateJob();
   });
   $$('#cutShape button').forEach(b => b.onclick = () => {
-    S.job.shape = b.dataset.shape; $$('#cutShape button').forEach(x => x.classList.toggle('active', x === b)); updateJob();
+    S.job.shape = b.dataset.shape; $$('#cutShape button').forEach(x => x.classList.toggle('active', x === b));
+    $('#radiusRow').hidden = S.job.shape === 'circle'; S.job.framed = false; updateJob();
   });
   $('#threshold').oninput = e => { $('#thresholdVal').textContent = e.target.value; updateJob(); };
   ['#removeBg', '#invert', '#jSpeed', '#jPower', '#jPasses'].forEach(id => $(id).oninput = updateJob);
+  $('#mirror').oninput = e => { S.job.mirror = e.target.checked; S.job.framed = false; updateJob(); };
+  $('#cutRadius').oninput = () => { S.job.framed = false; updateJob(); };
   $('#jW').oninput = () => {
     if ($('#lockRatio').checked && S.job.img && S.job.kind === 'image') $('#jH').value = (num('#jW') * jobRatio()).toFixed(1);
     S.job.framed = false; updateJob();
@@ -749,8 +768,8 @@ function wire() {
   $('#addLog').onclick = addLogManual;
 
   // tests
-  ['#tgSpeeds', '#tgPowers', '#tgSide'].forEach(id => $(id).oninput = () => drawTest('engrave'));
-  ['#tcSpeeds', '#tcPower', '#tcPasses', '#tcSide'].forEach(id => $(id).oninput = () => drawTest('cut'));
+  ['#tgSpeeds', '#tgPowers', '#tgSide'].forEach(id => $(id).oninput = () => { S.agentTarget = 'test-engrave'; S.job.framed = false; drawTest('engrave'); });
+  ['#tcSpeeds', '#tcPower', '#tcPasses', '#tcSide'].forEach(id => $(id).oninput = () => { S.agentTarget = 'test-cut'; S.job.framed = false; drawTest('cut'); });
   $$('[data-test]').forEach(b => b.onclick = () => testAction(b.dataset.test, b.dataset.act));
 
   // machine

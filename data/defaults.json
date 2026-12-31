@@ -219,6 +219,72 @@
         "en": "Tested on 3 mm orange acrylic: 400×3, 300×3, 200×2, 150×2 all cut through; 400×3 is fastest with glossy edges. Metal bed underneath, keep a spray bottle at hand.",
         "de": "Getestet auf 3 mm orangem Acryl: 400×3, 300×3, 200×2, 150×2 trennen alle; 400×3 am schnellsten mit glänzenden Kanten. Metallunterlage, Sprühflasche bereithalten."
       }
+    },
+    {
+      "id": "light-wood-engrave",
+      "name": {
+        "it": "Legno chiaro leggerissimo (cofanetti, pioppo/paulownia)",
+        "en": "Light, very soft wood (gift boxes, poplar/paulownia)",
+        "de": "Helles, sehr weiches Holz (Geschenkboxen, Pappel/Paulownia)"
+      },
+      "icon": "wood",
+      "op": "engrave",
+      "profile": "flatbed",
+      "module": "20 W",
+      "speed": 4500,
+      "power": 20,
+      "passes": 1,
+      "lpmm": 10,
+      "status": "ok",
+      "notes": {
+        "it": "Griglia 6000/4500 × 20/30%: tutti marrone scuro netti. Legno molto sensibile, tieni la potenza bassa. Logo Rusticone 50 mm sul coperchio in 2,7 min.",
+        "en": "Grid 6000/4500 × 20/30%: all crisp dark brown. Very sensitive wood, keep the power low. 50 mm logo on the lid in 2.7 min.",
+        "de": "Raster 6000/4500 × 20/30 %: alle sauber dunkelbraun. Sehr empfindliches Holz, Leistung niedrig halten. 50-mm-Logo auf dem Deckel in 2,7 min."
+      }
+    },
+    {
+      "id": "black-card-cut-1mm",
+      "name": {
+        "it": "Cartoncino nero fino ~1 mm — taglio",
+        "en": "Thin black card ~1 mm — cut",
+        "de": "Dünner schwarzer Karton ~1 mm — Schnitt"
+      },
+      "icon": "paper",
+      "op": "cut",
+      "profile": "flatbed",
+      "module": "20 W",
+      "speed": 3000,
+      "power": 100,
+      "passes": 1,
+      "lpmm": 10,
+      "status": "ok",
+      "notes": {
+        "it": "1 passata, bordi neri puliti. 3000 @ 60% non basta (ponticelli). Fissa il foglio con nastro di carta.",
+        "en": "1 pass, clean black edges. 3000 @ 60% is not enough (tabs remain). Tape the sheet down.",
+        "de": "1 Durchgang, saubere schwarze Kanten. 3000 @ 60 % reicht nicht (Stege bleiben). Blatt mit Kreppband fixieren."
+      }
+    },
+    {
+      "id": "powdercoat-metal-engrave",
+      "name": {
+        "it": "Metallo verniciato nero goffrato (case PC)",
+        "en": "Black textured powder-coated metal (PC case)",
+        "de": "Schwarz pulverbeschichtetes Metall, strukturiert (PC-Gehäuse)"
+      },
+      "icon": "metal",
+      "op": "engrave",
+      "profile": "flatbed",
+      "module": "20 W",
+      "speed": 1500,
+      "power": 100,
+      "passes": 1,
+      "lpmm": 10,
+      "status": "test",
+      "notes": {
+        "it": "Toglie la vernice e scopre il metallo argento, contrasto medio. 60% cuoce solo la vernice, 800 @ 100% lascia residui marroni. Per più contrasto: alcool dopo o 2 passate. Un laser a diodo non taglia il metallo.",
+        "en": "Removes the coating and reveals silver metal, medium contrast. 60% only bakes the paint, 800 @ 100% leaves brown residue. More contrast: wipe with alcohol or 2 passes. A diode laser cannot cut metal.",
+        "de": "Entfernt die Beschichtung, silbernes Metall wird sichtbar, mittlerer Kontrast. 60 % brennt nur die Farbe an, 800 @ 100 % hinterlässt braune Reste. Mehr Kontrast: mit Alkohol abwischen oder 2 Durchgänge. Ein Diodenlaser schneidet kein Metall."
+      }
     }
   ],
   "profiles": [

@@ -1,7 +1,8 @@
 // Image → burn mask. Runs in the renderer with a canvas.
 // opts: {mode: 'dark'|'light', threshold 0-255, removeBg bool, bgTolerance, invert}
 
-function loadImage(file) {
+async function loadImage(file) {
+  if (file.type === 'image/svg+xml' || /\.svg$/i.test(file.name || '')) file = await svgSized(file);
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
     const img = new Image();
@@ -9,6 +10,22 @@ function loadImage(file) {
     img.onerror = reject;
     img.src = url;
   });
+}
+
+/** SVGs with width="100%" or no size have no intrinsic size in an <img>: give them one
+ *  (2400 px on the long side, from the viewBox) so they rasterise sharply. */
+async function svgSized(file) {
+  const doc = new DOMParser().parseFromString(await file.text(), 'image/svg+xml');
+  const svg = doc.documentElement;
+  if (!svg || svg.nodeName.toLowerCase() !== 'svg') return file;
+  const vb = (svg.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number);
+  let w = parseFloat(svg.getAttribute('width')), h = parseFloat(svg.getAttribute('height'));
+  const pct = /%/.test(svg.getAttribute('width') || '') || /%/.test(svg.getAttribute('height') || '');
+  if (vb.length === 4 && vb[2] > 0 && vb[3] > 0 && (pct || !w || !h)) { w = vb[2]; h = vb[3]; }
+  if (!w || !h) return file;
+  const k = 2400 / Math.max(w, h);
+  svg.setAttribute('width', Math.round(w * k)); svg.setAttribute('height', Math.round(h * k));
+  return new File([new XMLSerializer().serializeToString(doc)], file.name || 'image.svg', { type: 'image/svg+xml' });
 }
 
 /** Bounding box (in source pixels) of what would be burned, so the size refers to the design itself. */
@@ -58,7 +75,12 @@ function makeMask(img, w, h, opts) {
   const data = new Uint8Array(w * h);
   const t = opts.threshold;
   for (let i = 0; i < w * h; i++) {
-    const burn = opts.mode === 'light' ? lum[i] > t : lum[i] < t;
+    let burn;
+    if (opts.mode === 'color') {
+      // coloured (saturated) pixels; black, white and greys stay unburned. Threshold 128 ≈ saturation 60.
+      const r = px[i * 4], g = px[i * 4 + 1], b = px[i * 4 + 2];
+      burn = Math.max(r, g, b) - Math.min(r, g, b) > t * 60 / 128;
+    } else burn = opts.mode === 'light' ? lum[i] > t : lum[i] < t;
     data[i] = burn ^ (opts.invert ? 1 : 0);
   }
 
@@ -96,6 +118,13 @@ function borderColour(px, w, h) {
   return s.map(v => v / n);
 }
 
+/** Left/right mirror, for engraving the back of a transparent piece read from the front. */
+function mirrorMask(m) {
+  const out = new Uint8Array(m.w * m.h);
+  for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) out[y * m.w + x] = m.data[y * m.w + (m.w - 1 - x)];
+  return { w: m.w, h: m.h, data: out };
+}
+
 /** Rotary (roller) orientation, verified on a real glass:
  *  image top → X+ (towards the rim), image left→right → Y+ (rotation).
  *  out[i][j] = in[H-1-j][W-1-i], out size = H wide × W tall. */
@@ -123,4 +152,4 @@ function drawMask(canvas, m, ink = [255, 122, 61]) {
 
 function burnRatio(m) { let n = 0; for (const v of m.data) n += v; return n / m.data.length; }
 
-window.IMG = { loadImage, makeMask, makeCroppedMask, contentBox, rotaryTransform, drawMask, burnRatio };
+window.IMG = { loadImage, makeMask, makeCroppedMask, contentBox, rotaryTransform, mirrorMask, drawMask, burnRatio };
